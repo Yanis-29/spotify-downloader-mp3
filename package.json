@@ -6,6 +6,9 @@
   "engines": {
     "node": ">=20"
   },
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
   "dependencies": {
     "spotify-url-info": "3.3.3"
   }
