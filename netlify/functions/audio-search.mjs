@@ -133,7 +133,6 @@ async function searchCcmixter(track) {
         size: Number(file.file_rawsize || 0) || null
       });
     }
-    if (all.length) break;
   }
   return all;
 }
@@ -171,7 +170,6 @@ async function searchInternetArchive(track) {
         const bScore = similarity(track.title, b.doc.title) * 0.82 + similarity(track.artist, b.doc.creator) * 0.18;
         return bScore - aScore;
       });
-    if (best.length) break;
   }
 
   const eligible = docs
