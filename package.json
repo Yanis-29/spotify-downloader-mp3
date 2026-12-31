@@ -1,0 +1,12 @@
+{
+  "name": "tracklist-public-playlist-import",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Netlify function for public Spotify playlist metadata",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "spotify-url-info": "3.3.3"
+  }
+}
