@@ -101,8 +101,8 @@
           <div class="separator">OU COLLE LES TITRES</div>
           <div class="importmethod">
             <label class="fieldlabel" for="trackPaste">2 · LISTE DE MORCEAUX COPIÉE DEPUIS SPOTIFY</label>
-            <textarea class="trackpaste" id="trackPaste" spellcheck="false" placeholder="Exemples acceptés :&#10;Daft Punk — One More Time&#10;Justice — D.A.N.C.E.&#10;&#10;Ou un tableau copié depuis Spotify (colonnes séparées par des tabulations)."></textarea>
-            <div class="methodnote">Sur ordinateur, copie les lignes de la playlist Spotify puis colle-les ici. Sur téléphone, colle une liste au format « Artiste — Titre ». La liste collée sert de secours si Spotify ne renvoie pas toute la playlist.</div>
+            <textarea class="trackpaste" id="trackPaste" spellcheck="false" placeholder="Exemples acceptés :&#10;One More Time — Daft Punk&#10;D.A.N.C.E. — Justice&#10;&#10;Ou un tableau copié depuis Spotify (colonnes séparées par des tabulations)."></textarea>
+            <div class="methodnote">Sur ordinateur, ouvre la playlist Spotify, clique sur un titre, fais Ctrl+A puis Ctrl+C et colle ici. Sur téléphone, colle une liste au format « Titre — Artiste ». Les tableaux avec tabulations sont aussi acceptés.</div>
             <div class="connectrow"><button class="btn secondary" id="parsePasted" type="button">Analyser la liste collée</button><span class="connectstate">Aucune connexion ni identifiant requis.</span></div>
           </div>
         </div>
@@ -335,8 +335,9 @@
       const add=(title,artist)=>{
         title=String(title||"").trim().replace(/^\d+[.)-]\s*/,"");
         artist=String(artist||"").trim();
-        if(!title||/^(titre|title|song|track|chanson)$/i.test(title))return;
-        if(title.length>220||artist.length>220)return;
+        if(!title||title.length>220||artist.length>220)return;
+        if(/^(liked songs|playlist|tracks?|songs?|title|name|artist|album|duration|time|titre|artiste|chanson)$/i.test(title))return;
+        if(/^\d+\s+(track|song|item|titre|morceau)/i.test(title))return;
         tracks.push({title,artist});
       };
       const tabbed=rows.some(line=>line.includes("\t"));
@@ -355,11 +356,21 @@
           add(row[titleIndex],artistIndex>=0?row[artistIndex]:"");
         }
       }else{
-        for(const line of rows){
-          const cleaned=line.replace(/^\d+[.)-]\s*/,"");
-          const split=cleaned.split(/\s+[—–|]\s+|\s+-\s+/);
-          if(split.length>=2)add(split[1],split[0]);
-          else add(cleaned,"");
+        const skip=/^(liked songs|playlist|tracks?|songs?|#|no\.|title|name|artist|album|duration|time|titre|artiste|\d+\s+(track|song|item|titre|morceau))/i;
+        for(let i=0;i<rows.length;i++){
+          const cleaned=rows[i].replace(/^\d+[.)-]\s*/,"");
+          if(skip.test(cleaned)&&cleaned.length<60)continue;
+          const split=cleaned.split(/\s+[-–—|]\s+/);
+          if(split.length>=2){
+            add(split[0],split.slice(1).join(" — "));
+            continue;
+          }
+          const next=rows[i+1]||"";
+          const nextIsArtist=next.length>1&&next.length<90&&!skip.test(next)&&!/^\d+[.)-]/.test(next)&&!/\s+[-–—|]\s+/.test(next);
+          if(nextIsArtist&&cleaned.length<110){
+            add(cleaned,next);i++;continue;
+          }
+          add(cleaned,"");
         }
       }
       const seen=new Set();
