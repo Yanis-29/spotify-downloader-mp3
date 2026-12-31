@@ -8,11 +8,11 @@ Seules les playlists publiques sont prises en charge. L'aperçu public peut êtr
 
 ## Recherche et archive ZIP
 
-Openverse est interrogé par titre et artiste en filtrant les MP3 répertoriés sous licences ouvertes. Une correspondance textuelle n'est pas une garantie qu'il s'agit du même enregistrement. Vérifie le créateur, la source et la licence.
+Openverse est interrogé par titre et artiste. Si aucun résultat suffisamment proche n'est trouvé, le site interroge ensuite ccMixter et Internet Archive, en filtrant les MP3 répertoriés sous licences Creative Commons ou domaine public. Une correspondance textuelle n'est pas une garantie qu'il s'agit du même enregistrement. Vérifie le créateur, la source et la licence.
 
 Le bouton ZIP récupère les fichiers tiers directement depuis le navigateur. Les sites tiers doivent autoriser les requêtes CORS. Si un hébergeur bloque l'accès, son fichier sera affiché dans « Non téléchargeables » ; le site ne contourne pas ce blocage.
 
-Limites : 35 Mo par fichier, 150 Mo par archive et 150 recherches de morceaux par session. Les recherches sont réalisées par lots de trois pour réduire le temps d'attente. En cas de limite ou d'erreur Openverse, les titres non traités sont indiqués « Non vérifiés ».
+Limites : 35 Mo par fichier, 150 Mo par archive et 150 recherches de morceaux par session. Les recherches Openverse sont réalisées par lots de trois ; ccMixter et Internet Archive ne sont contactés que pour les titres sans résultat Openverse, afin de limiter les requêtes. En cas de limite ou d'erreur Openverse, les titres non traités sont indiqués « Non vérifiés ».
 
 Le site ne télécharge pas l'audio protégé de Spotify.
 
