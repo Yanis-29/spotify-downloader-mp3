@@ -33,7 +33,7 @@
       <div><div class="eyebrow">SIMPLE · PRIVÉ · GRATUIT</div><h1>Tes playlists,<br><em>bien organisées.</em></h1><p>Rassemble tes listes de morceaux, explore un catalogue de musiques sous licences ouvertes et écoute tes fichiers audio locaux.</p><div class="actions"><a class="btn primary" href="#importer">Commencer →</a><button class="btn" id="demo" type="button">Charger une démo</button></div></div>
       <div class="hero-art" aria-hidden="true"><div class="disc"></div><div class="floatcard">TA MUSIQUE<small>Ta collection. Ton organisation.</small></div></div>
     </section>
-    <div class="notice" role="note"><span class="info">i</span><div><b>Important : ce que le site peut faire</b><p>Pour importer une playlist, tu dois autoriser Spotify à partager les informations demandées avec ce site. Une playlist publique est recommandée. L'import récupère uniquement les métadonnées (titres, artistes, albums et liens Spotify), jamais les fichiers audio. Les noms et artistes importés restent accompagnés de leur lien Spotify.</p></div></div>
+    <div class="notice" role="note"><span class="info">i</span><div><b>Important : ce que le site peut faire</b><p>Pour importer une playlist publique, autorise Spotify à partager ses informations publiques. Le site importe uniquement les métadonnées (titres, artistes, albums et liens vers Spotify), jamais les fichiers audio. Les applications Spotify Personal sont limitées au propriétaire et à cinq utilisateurs autorisés ; Spotify exige Premium pour le propriétaire de l’application.</p></div></div>
     <section id="importer">
       <div class="heading"><div class="eyebrow">ÉTAPE 01</div><h2>Importer des morceaux</h2><p>Importe une playlist Spotify après autorisation, ou utilise un fichier CSV/TXT si tu préfères ne pas connecter Spotify.</p></div>
       <div class="grid">
@@ -93,7 +93,7 @@
     function render(){const q=clean($("search").value),visible=tracks.filter(t=>!q||clean([t.title,t.artist,t.album].join(" ")).includes(q));$("trackCount").textContent=tracks.length;$("artistCount").textContent=new Set(tracks.map(t=>clean(t.artist)).filter(Boolean)).size;$("audioCount").textContent=audioItems.length;$("visibleCount").textContent=visible.length+" morceau"+(visible.length>1?"x":"");$("csv").disabled=$("txt").disabled=$("clear").disabled=tracks.length===0;$("rows").innerHTML=visible.map((t,i)=>{const a=matchAudio(t);return '<tr><td class="sub">'+(i+1)+'</td><td class="trackname">'+(t.spotifyUrl?'<a class="spotify-track" href="'+esc(t.spotifyUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(t.title)+' ↗</a>':esc(t.title))+'</td><td class="sub">'+esc(t.artist||"—")+'</td><td class="sub">'+esc(t.album||"—")+'</td><td>'+(a?'<span style="color:#28794b;font-weight:700">MP3 associé</span>':'<span class="sub">—</span>')+'</td><td><button class="rowbtn" data-free-search="'+esc(t.id)+'" aria-label="Chercher une version libre de '+esc(t.title)+'">Chercher libre</button> <button class="rowbtn" data-remove="'+esc(t.id)+'" aria-label="Supprimer '+esc(t.title)+'">Retirer</button></td></tr>'}).join("");$("empty").style.display=visible.length?"none":"block";if(tracks.length)$("libraryStatus").textContent=tracks.length+" titre"+(tracks.length>1?"s":"")+" dans ta bibliothèque."}
     function download(name,content,type){const b=new Blob(["\uFEFF",content],{type}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 
-    const SPOTIFY_SCOPE = "playlist-read-private";
+    // Aucun scope privé : l’application demande uniquement les informations publiques.
     function spotifyTrackUrl(value){
       try{const u=new URL(String(value||""));return u.protocol==="https:"&&u.hostname==="open.spotify.com"&&/^\/track\/[A-Za-z0-9]+/.test(u.pathname)?u.href:""}catch{return""}
     }
@@ -114,7 +114,8 @@
       const playlistId=spotifyPlaylistId($("spotify").value);
       if(playlistId)sessionStorage.setItem("spotify_pending_playlist",playlistId);
       const auth=new URL("https://accounts.spotify.com/authorize");
-      auth.search=new URLSearchParams({response_type:"code",client_id:clientId,scope:SPOTIFY_SCOPE,redirect_uri:spotifyRedirectUri(),state,code_challenge_method:"S256",code_challenge:challenge}).toString();
+      // Aucun scope privé n’est demandé : seuls les contenus publics sont visés.
+      auth.search=new URLSearchParams({response_type:"code",client_id:clientId,redirect_uri:spotifyRedirectUri(),state,code_challenge_method:"S256",code_challenge:challenge}).toString();
       location.assign(auth.toString());
     }
     function clearSpotifySession(){["spotify_access_token","spotify_refresh_token","spotify_token_expiry","spotify_pkce_verifier","spotify_oauth_state","spotify_pending_playlist"].forEach(k=>sessionStorage.removeItem(k))}
@@ -139,8 +140,8 @@
       $("spotifyLogout").style.display=connected?"inline-flex":"none";
       $("spotifyLogin").textContent=connected?"Reconnecter Spotify":"Connecter Spotify";
       if(message)$("spotifyHint").textContent=message;
-      else if(!spotifyClientId())$("spotifyHint").textContent="Le Client ID Spotify n'est pas encore configuré. Le code PKCE est prêt, mais l'API ne peut pas démarrer sans une application développeur autorisée.";
-      else if(connected)$("spotifyHint").textContent="Spotify est connecté pour cette session. Colle le lien d'une playlist et clique sur « Importer la playlist ».";
+      else if(!spotifyClientId())$("spotifyHint").textContent="Le Client ID Spotify n'est pas configuré. Le mode Personal exige Premium pour le propriétaire de l'application et autorise seulement 5 utilisateurs ajoutés. Ne paie rien pour contourner cette limite.";
+      else if(connected)$("spotifyHint").textContent="Spotify est connecté pour cette session. Colle le lien d’une playlist publique et clique sur « Importer la playlist ». Seules les métadonnées publiques sont demandées.";
       else $("spotifyHint").textContent="Connecte Spotify pour autoriser la lecture des métadonnées de ta playlist.";
     }
     async function finishSpotifyAuth(){
@@ -174,15 +175,15 @@
       try{
         let token=await spotifyAccessToken();
         if(!token){sessionStorage.setItem("spotify_pending_playlist",playlistId);await beginSpotifyAuth();return}
-        let next="https://api.spotify.com/v1/playlists/"+encodeURIComponent(playlistId)+"/items?limit=50&offset=0";
+        let next="https://api.spotify.com/v1/playlists/"+encodeURIComponent(playlistId)+"/items?limit=100&offset=0";
         let imported=[],pages=0,total=0;
-        while(next&&pages<20&&imported.length<1000){
+        while(next&&pages<10&&imported.length<1000){
           const u=new URL(next);
           if(u.protocol!=="https:"||u.hostname!=="api.spotify.com"||!u.pathname.startsWith("/v1/playlists/"))throw new Error("Adresse de pagination Spotify non reconnue.");
           let response=await fetch(u.href,{headers:{Authorization:"Bearer "+token}});
           if(response.status===401){token=await spotifyAccessToken(true);if(!token)throw new Error("La session Spotify a expiré. Reconnecte-toi.");response=await fetch(u.href,{headers:{Authorization:"Bearer "+token}})}
           if(!response.ok){
-            if(response.status===403)throw new Error("Spotify refuse l'accès à cette playlist. Vérifie les autorisations et l'accès de ton application développeur.");
+            if(response.status===403)throw new Error("Accès refusé par Spotify (403). Vérifie que le propriétaire de l’application Personal a Premium et que le compte qui autorise l’application figure parmi les utilisateurs autorisés (5 maximum).");
             if(response.status===404)throw new Error("Playlist introuvable ou inaccessible. Vérifie le lien et sa visibilité.");
             if(response.status===429)throw new Error("Spotify limite temporairement les demandes. Réessaie un peu plus tard.");
             throw new Error("Erreur Spotify : "+response.status);
