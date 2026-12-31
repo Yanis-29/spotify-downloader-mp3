@@ -107,7 +107,7 @@
           </div>
         </div>
       </div>
-      <div class="notice"><strong>À savoir :</strong> le site ne télécharge pas l’audio protégé de Spotify. Il cherche uniquement des fichiers proposés par des catalogues tiers sous licences ouvertes. Une correspondance de titre peut être une reprise : vérifie toujours la source et sa licence.</div>
+      <div class="notice"><strong>À savoir :</strong> le site ne télécharge pas l’audio protégé de Spotify. Il cherche dans Openverse, ccMixter et Internet Archive, uniquement les fichiers associés à des licences ouvertes reconnues. Une correspondance de titre peut être une reprise : vérifie toujours la source et sa licence.</div>
     </section>
 
     <section class="panel workspace" id="resultsPanel" aria-live="polite">
@@ -129,7 +129,7 @@
       </div>
       <div class="list" id="trackList"><div class="empty"><b>En attente</b>Colle un lien de playlist pour commencer.</div></div>
       <div class="panelbottom">
-        <span class="smallnote">Les fichiers proposés viennent de catalogues tiers. Les licences et l’accès direct aux fichiers doivent être vérifiés avant de les inclure dans le ZIP.</span>
+        <span class="smallnote">Les fichiers proposés viennent d’Openverse, ccMixter ou Internet Archive. Les licences et l’accès direct aux fichiers doivent être vérifiés avant de les inclure dans le ZIP.</span>
         <button class="btn subtle tiny hidden" id="exportMissing" type="button">Exporter les titres restants</button>
       </div>
       <div class="warningline hidden" id="catalogWarning"></div>
@@ -182,12 +182,30 @@
       return best;
     }
     async function searchOpenverse(track){
-      const q=[track.title,track.artist].filter(Boolean).join(" ");
-      const params=new URLSearchParams({q,license:"cc0,pdm,by,by-sa,by-nd,by-nc,by-nc-sa,by-nc-nd",extension:"mp3",filter_dead:"true",page_size:"10",page:"1"});
-      const response=await fetch("https://api.openverse.org/v1/audio/?"+params.toString(),{headers:{Accept:"application/json"}});
-      if(response.status===429)throw new Error("Limite temporaire du catalogue audio (429). La recherche s'est arrêtée.");
-      if(!response.ok)throw new Error("Catalogue audio indisponible ("+response.status+").");
-      const data=await response.json();return findCandidate(track,Array.isArray(data.results)?data.results:[]);
+      const queries=[track.title+" "+(track.artist||""),track.title].map(q=>q.trim()).filter((q,i,a)=>q&&a.indexOf(q)===i);
+      const all=[];
+      for(const q of queries){
+        const params=new URLSearchParams({q,license:"cc0,pdm,by,by-sa,by-nd,by-nc,by-nc-sa,by-nc-nd",extension:"mp3",filter_dead:"true",page_size:"20",page:"1"});
+        const response=await fetch("https://api.openverse.org/v1/audio/?"+params.toString(),{headers:{Accept:"application/json"}});
+        if(response.status===429){const error=new Error("Limite temporaire du catalogue Openverse (429).");error.rateLimited=true;throw error}
+        if(!response.ok)throw new Error("Catalogue Openverse indisponible ("+response.status+").");
+        const data=await response.json();
+        if(Array.isArray(data.results))all.push(...data.results);
+        const match=findCandidate(track,all);
+        if(match)return match;
+      }
+      return findCandidate(track,all);
+    }
+    async function searchAdditionalCatalogs(tracks){
+      const response=await fetch("/.netlify/functions/audio-search",{
+        method:"POST",
+        headers:{"Content-Type":"application/json",Accept:"application/json"},
+        body:JSON.stringify({tracks:tracks.map(track=>({title:track.title,artist:track.artist||""}))}),
+        cache:"no-store"
+      });
+      if(!response.ok)throw new Error("Les catalogues complémentaires sont indisponibles ("+response.status+").");
+      const data=await response.json();
+      return Array.isArray(data.results)?data.results:[];
     }
     function updateProgress(done,total,label){
       const pct=total?Math.round(done/total*100):0;$("progressBar").style.width=pct+"%";$("progressPercent").textContent=pct+" %";$("progressText").textContent=label||("Recherche "+done+" / "+total);
@@ -195,33 +213,62 @@
     async function searchPlaylistAudio(){
       foundItems=[];missingItems=[];pendingItems=[];downloadFailedItems=[];zipSuccessItems=[];updateSummary();
       $("catalogWarning").classList.add("hidden");$("catalogWarning").textContent="";
-      const total=playlistTracks.length,limit=Math.min(total,150),batchSize=3;let interrupted=false,done=0;
+      const total=playlistTracks.length,limit=Math.min(total,150),batchSize=3;
+      let done=0,openversePaused=false;
       for(let i=0;i<limit;i+=batchSize){
         const batch=playlistTracks.slice(i,Math.min(i+batchSize,limit));
         const outcomes=await Promise.all(batch.map(async track=>{
-          try{return {track,candidate:await searchOpenverse(track),error:null}}
-          catch(error){return {track,candidate:null,error}}
+          if(openversePaused)return {track,candidate:null,openverseError:"Openverse en pause"};
+          try{return {track,candidate:await searchOpenverse(track),openverseError:""}}
+          catch(error){
+            if(error.rateLimited)openversePaused=true;
+            return {track,candidate:null,openverseError:error.message||"Openverse indisponible"};
+          }
         }));
+        const unresolved=outcomes.filter(result=>!result.candidate);
+        let alternateResults=[];
+        if(unresolved.length){
+          try{
+            alternateResults=await searchAdditionalCatalogs(unresolved.map(result=>result.track));
+          }catch(error){
+            $("catalogWarning").textContent=error.message+" Les titres sans résultat complémentaire seront marqués « Non vérifiés ».";
+            $("catalogWarning").classList.remove("hidden");
+          }
+        }
+        let altIndex=0;
         for(const result of outcomes){
           done++;
-          if(result.error){
-            interrupted=true;
-            const startIndex=playlistTracks.indexOf(result.track);
-            for(let j=startIndex;j<total;j++)pendingItems.push({...playlistTracks[j],reason:result.error.message});
-            $("catalogWarning").textContent=result.error.message+" Les titres restants sont classés « Non vérifiés ».";
-            $("catalogWarning").classList.remove("hidden");
-            break;
+          let candidate=result.candidate,providerState=null;
+          if(!candidate){
+            const alternate=alternateResults[altIndex++]||null;
+            const extraCandidates=Array.isArray(alternate?.candidates)?alternate.candidates:[];
+            candidate=findCandidate(result.track,extraCandidates);
+            providerState=alternate?.providers||null;
           }
-          if(result.candidate)foundItems.push({track:result.track,candidate:result.candidate,downloadedInZip:false});
-          else missingItems.push(result.track);
+          if(candidate){
+            foundItems.push({track:result.track,candidate,downloadedInZip:false});
+          }else{
+            const allAlternativesFailed=providerState&&providerState.ccmixter==="indisponible"&&providerState.internetArchive==="indisponible";
+            if(result.openverseError&&allAlternativesFailed){
+              pendingItems.push({...result.track,reason:"Openverse, ccMixter et Internet Archive n'ont pas répondu."});
+            }else if(result.openverseError&&!providerState){
+              pendingItems.push({...result.track,reason:"Les catalogues n'ont pas pu être vérifiés."});
+            }else{
+              missingItems.push(result.track);
+            }
+          }
         }
-        updateSummary();renderList();updateProgress(done,total,"Recherche des sources audio autorisées");
-        if(interrupted)break;
-        if(i+batchSize<limit)await new Promise(resolve=>setTimeout(resolve,500));
+        updateSummary();renderList();
+        updateProgress(done,total,"Recherche multi-catalogues · "+done+" / "+total);
+        if(i+batchSize<limit)await new Promise(resolve=>setTimeout(resolve,300));
       }
-      if(total>limit&&!interrupted){
-        for(let j=limit;j<total;j++)pendingItems.push({...playlistTracks[j],reason:"Limite de recherches par session atteinte."});
-        $("catalogWarning").textContent="La recherche est limitée à 150 titres par session pour préserver le catalogue gratuit. Les autres titres restent non vérifiés.";
+      if(total>limit){
+        for(let j=limit;j<total;j++)pendingItems.push({...playlistTracks[j],reason:"Limite de 150 recherches par session."});
+        $("catalogWarning").textContent="La recherche est limitée à 150 titres par session pour préserver les catalogues gratuits. Les autres titres restent non vérifiés.";
+        $("catalogWarning").classList.remove("hidden");
+      }
+      if(openversePaused){
+        $("catalogWarning").textContent="Openverse a temporairement limité les requêtes. Les recherches ont continué avec ccMixter et Internet Archive, mais certains résultats peuvent être incomplets.";
         $("catalogWarning").classList.remove("hidden");
       }
       isSearching=false;
