@@ -21,3 +21,8 @@ Le site ne télécharge pas l'audio protégé de Spotify.
 Le dépôt comprend `netlify.toml`, `package.json` et `netlify/functions/spotify-playlist.mjs`. Netlify doit installer `spotify-url-info` puis publier le site et sa fonction.
 
 L'offre Free est à 0 € mais les déploiements de production, requêtes et exécutions de fonctions utilisent le quota mensuel de crédits. Le plan Free a un plafond strict et pas de recharge automatique payante. Reste sur Free et n'active pas d'achat de crédits.
+
+
+## Si des titres apparaissent « Non vérifiés »
+
+L'import Spotify et les recherches complémentaires ccMixter / Internet Archive passent par des fonctions Netlify. Si le quota de crédits Netlify est épuisé, Netlify met le site et ses fonctions en pause : ces requêtes ne peuvent alors plus répondre. Les titres concernés restent volontairement « Non vérifiés » (ce n'est pas la preuve qu'ils sont introuvables). Sur l'offre Free, il faut attendre le début du prochain cycle de facturation pour que les projets reprennent ; aucun achat de crédits n'est possible sur Free. Le site affiche désormais un message qui distingue ce cas d'une absence réelle de résultat.
