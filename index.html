@@ -3,9 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f2ec">
-  <meta name="description" content="Importe une playlist Spotify et recherche les fichiers MP3 proposés sous licences ouvertes.">
-  <title>Tracklist — Recherche audio</title>
+  <meta name="theme-color" content="#06080d">
+  <meta name="description" content="Importe les titres d’une playlist publique et recherche des fichiers audio proposés sous licences ouvertes.">
+  <title>Tracklist — Import de playlist</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
   :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#f2f4fa;background:#0b0e14;font-synthesis:none;text-rendering:optimizeLegibility;--ink:#f2f4fa;--muted:#929caf;--line:#263144;--paper:#131925;--blue:#8b7bff;--blue2:#282442;--green:#55c98b;--greenbg:#142b25;--red:#ff8585;--redbg:#321c25;--amber:#f3bd71;--amberbg:#302719;--shadow:0 22px 65px rgba(0,0,0,.24)}
   *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 75% -12%,rgba(93,79,190,.23),transparent 38%),radial-gradient(ellipse at 0% 40%,rgba(35,91,117,.10),transparent 38%),#0b0e14;color:var(--ink)}button,input{font:inherit}button,a{-webkit-tap-highlight-color:transparent}a{color:inherit}.shell{width:min(980px,calc(100% - 34px));margin:0 auto}
@@ -19,6 +22,55 @@
   .ziparea{margin:15px 19px 5px;padding:15px;border:1px solid #39345f;background:linear-gradient(115deg,#201d38,#172337);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}.zipcopy{flex:1;min-width:180px}.ziparea b{font-size:10px}.ziparea p{font-size:8px;color:#9da8be;margin:4px 0 0;line-height:1.5}.zipprogress{height:5px;background:#34334c;border-radius:10px;margin-top:9px;overflow:hidden}.zipprogress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#a294ff,#6ab8fa);transition:width .2s}.zipstatus{font-size:8px;color:#c5c6e7;margin-top:6px}
   @media(max-width:640px){.hero{padding:43px 0 23px}.inputrow{flex-direction:column}.inputrow .btn{width:100%}.import{padding:17px}.notice{margin:0 17px 17px}.summary{align-items:flex-start;flex-direction:column}.tabs{padding-left:12px;padding-right:12px}.list{padding-left:12px;padding-right:12px}.track{grid-template-columns:26px minmax(0,1fr);gap:9px}.status{grid-column:2;justify-self:start}.match{grid-column:2}.num{width:25px;height:25px}.tag{font-size:8px}.ziparea{margin:12px 12px 5px}.ziparea>.btn{width:100%}}
   @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+  /* TRACKLIST — thème nuit renforcé et ergonomie tactile */
+  :root{font-family:"DM Sans",Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:#06080d;--ink:#edf0f7;--muted:#778196;--line:#1a2230;--paper:#0b1018;--blue:#6555a8;--blue2:#171426}
+  body{background:radial-gradient(ellipse at 75% -18%,rgba(64,49,111,.18),transparent 40%),#06080d;color:#edf0f7}
+  .top{background:rgba(6,8,13,.92);border-bottom-color:#151b26}
+  .mark{background:linear-gradient(145deg,#322a53,#191729);box-shadow:none;border:1px solid #40375f}
+  .tag{background:#0b1018;border-color:#1d2634;color:#8390a6}
+  .panel{background:linear-gradient(155deg,#0d121b,#090d14);border-color:#1b2432;box-shadow:0 18px 55px rgba(0,0,0,.32)}
+  .urlinput,.trackpaste{background:#070a10;border-color:#202a39;color:#edf0f7}
+  .urlinput:focus,.trackpaste:focus{border-color:#5b4b91;box-shadow:0 0 0 3px rgba(91,75,145,.18)}
+  .btn{min-height:44px;background:#0e131c;border-color:#232d3c;color:#b8c2d3}
+  .btn:hover:not(:disabled){background:#151c28;border-color:#344158}
+  .primary{background:#1b1729;color:#c9c1f4;border-color:#383050;box-shadow:none}
+  .primary:hover:not(:disabled){background:#27213b;filter:none}
+  .secondary{background:#11101b;border-color:#2b2541;color:#bcb2e8}
+  .subtle{background:#0d131c;border-color:#263244;color:#aab5c7}
+  .tab{background:#0a0f17;border-color:#202a39;color:#8290a5;min-height:40px}
+  .tab.active{background:#171426;border-color:#40365f;color:#c9c1f4}
+  .num{background:#121a26;color:#9eabc0}
+  .match{background:#090e16;border-color:#1e2938}
+  .ziparea{background:#0d101b;border-color:#302947}
+  .zipprogress{background:#1d2030}
+  .zipprogress span{background:#62558f}
+  .notice,.warningline{background:#17130d;border-color:#3a3020;color:#d5bd8e}
+  .errorline{background:#1b0e13;border-color:#41232c;color:#f0a8b0}
+  .trackpaste{display:block;width:100%;min-height:130px;resize:vertical;padding:13px 14px;border:1px solid #202a39;border-radius:11px;font:13px/1.65 "DM Sans",system-ui,sans-serif;outline:none}
+  .importgrid{display:grid;grid-template-columns:1fr;gap:22px}
+  .importmethod{min-width:0}
+  .separator{display:flex;align-items:center;gap:12px;color:#58657a;font-size:9px;font-weight:800;letter-spacing:.14em;margin:19px 0}
+  .separator:before,.separator:after{content:"";height:1px;flex:1;background:#1c2533}
+  .methodnote{margin-top:8px;color:#77849a;font-size:10px;line-height:1.6}
+  .inputrow .btn{white-space:nowrap}
+  button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #8172ba;outline-offset:3px}
+  @media(max-width:640px){
+    .shell{width:min(100% - 24px,980px)}
+    .top{height:62px}.mark{width:34px;height:34px}
+    .hero{padding:34px 0 20px}.hero h1{font-size:clamp(34px,10vw,48px)}
+    .hero p{font-size:13px;line-height:1.7}
+    .import{padding:15px}.inputrow{flex-direction:column}.inputrow .btn{width:100%}
+    .fieldlabel{font-size:10px}
+    .urlinput{font-size:16px;min-height:48px}
+    .trackpaste{font-size:15px;min-height:150px}
+    .summary{padding:15px;gap:12px}
+    .counts{gap:6px}.count{font-size:8px;padding:6px 8px}
+    .tabs{gap:6px;padding:12px 10px 0}.tab{flex:1;padding:9px 5px;font-size:8px}
+    .list{padding:8px 11px 14px}.track{padding:11px 0}
+    .ziparea{margin:11px 10px 4px;padding:12px}.ziparea>.btn{width:100%}
+    .panelbottom{padding:12px 11px}.footer{padding:22px 0 32px}
+  }
   </style>
 </head>
 <body>
@@ -37,19 +89,25 @@
 
     <section class="panel" aria-labelledby="importHeading">
       <div class="import">
-        <label class="fieldlabel" id="importHeading" for="spotifyUrl">LIEN DE TA PLAYLIST SPOTIFY</label>
-        <div class="inputrow">
-          <input class="urlinput" id="spotifyUrl" type="url" autocomplete="url" placeholder="https://open.spotify.com/playlist/..." aria-describedby="urlHelp">
-          <button class="btn primary" id="startImport" type="button">Analyser la playlist <span aria-hidden="true">→</span></button>
-        </div>
-        <div class="helper" id="urlHelp">Utilise une playlist publique. L’API Spotify Personal exige Premium pour le propriétaire de l’application ; si tu n’as pas Premium, ne paie pas uniquement pour ce projet. Le site ne télécharge jamais l’audio Spotify.</div>
-        <div class="connectrow">
-          <button class="btn secondary tiny" id="connectSpotify" type="button">Connecter Spotify</button>
-          <button class="btn subtle tiny hidden" id="disconnectSpotify" type="button">Déconnecter</button>
-          <span class="connectstate" id="spotifyState" role="status" aria-live="polite">Application Spotify à configurer avant la première connexion.</span>
+        <div class="importgrid">
+          <div class="importmethod">
+            <label class="fieldlabel" id="importHeading" for="spotifyUrl">1 · LIEN D’UNE PLAYLIST PUBLIQUE</label>
+            <div class="inputrow">
+              <input class="urlinput" id="spotifyUrl" type="url" autocomplete="url" inputmode="url" placeholder="https://open.spotify.com/playlist/…" aria-describedby="urlHelp">
+              <button class="btn primary" id="startImport" type="button">Importer la playlist <span aria-hidden="true">→</span></button>
+            </div>
+            <div class="methodnote" id="urlHelp">Pas de Client ID, pas de connexion Spotify et pas de Premium. L’import lit uniquement les informations publiques (titre et artiste). Spotify peut limiter l’aperçu à une partie de la playlist.</div>
+          </div>
+          <div class="separator">OU COLLE LES TITRES</div>
+          <div class="importmethod">
+            <label class="fieldlabel" for="trackPaste">2 · LISTE DE MORCEAUX COPIÉE DEPUIS SPOTIFY</label>
+            <textarea class="trackpaste" id="trackPaste" spellcheck="false" placeholder="Exemples acceptés :&#10;Daft Punk — One More Time&#10;Justice — D.A.N.C.E.&#10;&#10;Ou un tableau copié depuis Spotify (colonnes séparées par des tabulations)."></textarea>
+            <div class="methodnote">Sur ordinateur, copie les lignes de la playlist Spotify puis colle-les ici. Sur téléphone, colle une liste au format « Artiste — Titre ». La liste collée sert de secours si Spotify ne renvoie pas toute la playlist.</div>
+            <div class="connectrow"><button class="btn secondary" id="parsePasted" type="button">Analyser la liste collée</button><span class="connectstate">Aucune connexion ni identifiant requis.</span></div>
+          </div>
         </div>
       </div>
-      <div class="notice"><strong>À savoir :</strong> les fichiers trouvés viennent de catalogues tiers et peuvent être des reprises ou d'autres interprétations. La licence affichée doit être vérifiée sur la page d'origine. Le site ne télécharge pas l'audio protégé de Spotify.</div>
+      <div class="notice"><strong>À savoir :</strong> le site ne télécharge pas l’audio protégé de Spotify. Il cherche uniquement des fichiers proposés par des catalogues tiers sous licences ouvertes. Une correspondance de titre peut être une reprise : vérifie toujours la source et sa licence.</div>
     </section>
 
     <section class="panel workspace" id="resultsPanel" aria-live="polite">
@@ -80,7 +138,6 @@
     <footer class="footer"><span>Tracklist · Outil indépendant, non affilié à Spotify.</span><a href="https://github.com/Yanis-29/spotify-downloader-mp3" target="_blank" rel="noopener noreferrer">Code source ↗</a></footer>
   </main>
 
-  <script src="./spotify-config.js"></script>
   <script>
     "use strict";
     const $=id=>document.getElementById(id);
@@ -88,57 +145,13 @@
     const LICENSE_LABELS={cc0:"CC0",pdm:"Domaine public",by:"CC BY","by-sa":"CC BY-SA","by-nd":"CC BY-ND","by-nc":"CC BY-NC","by-nc-sa":"CC BY-NC-SA","by-nc-nd":"CC BY-NC-ND"};
     let playlistTracks=[],foundItems=[],missingItems=[],pendingItems=[],downloadFailedItems=[],zipSuccessItems=[],activeTab="found",isSearching=false,isZipping=false;
 
-    function spotifyClientId(){return String(window.SPOTIFY_CLIENT_ID||"").trim()}
-    function redirectUri(){return window.location.origin+window.location.pathname}
     function playlistIdFromUrl(value){
-      try{const u=new URL(String(value||"").trim());if(u.protocol!=="https:"||!["open.spotify.com","www.open.spotify.com"].includes(u.hostname))return"";const m=u.pathname.match(/^\/playlist\/([A-Za-z0-9]+)/);return m?m[1]:""}catch{return""}
-    }
-    function randomString(n){const chars="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";const bytes=new Uint8Array(n);crypto.getRandomValues(bytes);return Array.from(bytes,b=>chars[b%chars.length]).join("")}
-    async function challengeFor(verifier){const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier));return btoa(String.fromCharCode(...new Uint8Array(hash))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")}
-    function setSpotifyState(message){
-      const connected=!!sessionStorage.getItem("tl_access");
-      $("disconnectSpotify").classList.toggle("hidden",!connected);
-      $("connectSpotify").textContent=connected?"Reconnecter Spotify":"Connecter Spotify";
-      $("spotifyState").textContent=message||(connected?"Spotify est connecté pour cette session.":"Prêt à demander l'autorisation Spotify.");
-    }
-    function clearSpotify(){["tl_access","tl_refresh","tl_expiry","tl_verifier","tl_state","tl_pending"].forEach(k=>sessionStorage.removeItem(k));setSpotifyState("Session Spotify terminée.")}
-    async function connectSpotify(){
-      if(!spotifyClientId()){setSpotifyState("Client ID manquant dans spotify-config.js. L'API officielle Personal exige Premium pour le propriétaire de l'application ; ne paie pas uniquement pour ce projet.");return}
-      if(location.protocol!=="https:"&&location.hostname!=="localhost"){setSpotifyState("Une adresse HTTPS est nécessaire pour connecter Spotify.");return}
-      const verifier=randomString(64),state=randomString(32),challenge=await challengeFor(verifier);
-      sessionStorage.setItem("tl_verifier",verifier);sessionStorage.setItem("tl_state",state);
-      const pending=playlistIdFromUrl($("spotifyUrl").value);if(pending)sessionStorage.setItem("tl_pending",pending);
-      const auth=new URL("https://accounts.spotify.com/authorize");
-      auth.search=new URLSearchParams({client_id:spotifyClientId(),response_type:"code",redirect_uri:redirectUri(),state,code_challenge_method:"S256",code_challenge:challenge}).toString();
-      location.assign(auth.toString());
-    }
-    async function exchangeCode(){
-      const params=new URLSearchParams(location.search),code=params.get("code"),error=params.get("error");
-      if(!code&&!error)return;
-      const expected=sessionStorage.getItem("tl_state"),actual=params.get("state");
-      history.replaceState({},document.title,redirectUri());
-      if(error){sessionStorage.removeItem("tl_state");sessionStorage.removeItem("tl_verifier");setSpotifyState("Autorisation Spotify annulée ou refusée.");return}
-      if(!expected||expected!==actual){clearSpotify();setSpotifyState("Vérification OAuth échouée. Recommence la connexion.");return}
-      const verifier=sessionStorage.getItem("tl_verifier");if(!verifier){clearSpotify();setSpotifyState("La demande a expiré. Recommence la connexion.");return}
       try{
-        const body=new URLSearchParams({client_id:spotifyClientId(),grant_type:"authorization_code",code,redirect_uri:redirectUri(),code_verifier:verifier});
-        const response=await fetch("https://accounts.spotify.com/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});
-        const data=await response.json();if(!response.ok)throw new Error(data.error_description||data.error||"Spotify a refusé la connexion.");
-        sessionStorage.setItem("tl_access",data.access_token);if(data.refresh_token)sessionStorage.setItem("tl_refresh",data.refresh_token);
-        sessionStorage.setItem("tl_expiry",String(Date.now()+(Number(data.expires_in)||3600)*1000));
-        sessionStorage.removeItem("tl_verifier");sessionStorage.removeItem("tl_state");setSpotifyState("Spotify connecté.");
-        const pending=sessionStorage.getItem("tl_pending");if(pending){sessionStorage.removeItem("tl_pending");await importPlaylist(pending)}
-      }catch(err){clearSpotify();setSpotifyState("Connexion impossible : "+err.message)}
-    }
-    async function accessToken(force=false){
-      const access=sessionStorage.getItem("tl_access")||"",expiry=Number(sessionStorage.getItem("tl_expiry")||0);
-      if(!force&&access&&expiry>Date.now()+60000)return access;
-      const refresh=sessionStorage.getItem("tl_refresh");if(!refresh)return"";
-      const body=new URLSearchParams({client_id:spotifyClientId(),grant_type:"refresh_token",refresh_token:refresh});
-      const response=await fetch("https://accounts.spotify.com/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});
-      if(!response.ok){clearSpotify();return""}
-      const data=await response.json();sessionStorage.setItem("tl_access",data.access_token);if(data.refresh_token)sessionStorage.setItem("tl_refresh",data.refresh_token);
-      sessionStorage.setItem("tl_expiry",String(Date.now()+(Number(data.expires_in)||3600)*1000));return data.access_token;
+        const u=new URL(String(value||"").trim());
+        if(u.protocol!=="https:"||!["open.spotify.com","www.open.spotify.com"].includes(u.hostname))return "";
+        const m=u.pathname.match(/^\/playlist\/([A-Za-z0-9]+)/);
+        return m?m[1]:"";
+      }catch{return ""}
     }
     function showError(message){$("importError").textContent=message;$("importError").classList.remove("hidden")}
     function updateSummary(){
@@ -182,27 +195,38 @@
     async function searchPlaylistAudio(){
       foundItems=[];missingItems=[];pendingItems=[];downloadFailedItems=[];zipSuccessItems=[];updateSummary();
       $("catalogWarning").classList.add("hidden");$("catalogWarning").textContent="";
-      const total=playlistTracks.length,limit=Math.min(total,150);let interrupted=false;
-      for(let i=0;i<limit;i++){
-        const track=playlistTracks[i];
-        try{
-          const candidate=await searchOpenverse(track);
-          if(candidate)foundItems.push({track,candidate,downloadedInZip:false});else missingItems.push(track);
-        }catch(error){
-          interrupted=true;
-          for(let j=i;j<total;j++)pendingItems.push({...playlistTracks[j],reason:error.message});
-          $("catalogWarning").textContent=error.message+" Les titres restants sont classés « Non vérifiés ».";
-          $("catalogWarning").classList.remove("hidden");break;
+      const total=playlistTracks.length,limit=Math.min(total,150),batchSize=3;let interrupted=false,done=0;
+      for(let i=0;i<limit;i+=batchSize){
+        const batch=playlistTracks.slice(i,Math.min(i+batchSize,limit));
+        const outcomes=await Promise.all(batch.map(async track=>{
+          try{return {track,candidate:await searchOpenverse(track),error:null}}
+          catch(error){return {track,candidate:null,error}}
+        }));
+        for(const result of outcomes){
+          done++;
+          if(result.error){
+            interrupted=true;
+            const startIndex=playlistTracks.indexOf(result.track);
+            for(let j=startIndex;j<total;j++)pendingItems.push({...playlistTracks[j],reason:result.error.message});
+            $("catalogWarning").textContent=result.error.message+" Les titres restants sont classés « Non vérifiés ».";
+            $("catalogWarning").classList.remove("hidden");
+            break;
+          }
+          if(result.candidate)foundItems.push({track:result.track,candidate:result.candidate,downloadedInZip:false});
+          else missingItems.push(result.track);
         }
-        updateSummary();renderList();updateProgress(i+1,total,"Recherche des sources audio autorisées");
-        if(i<limit-1)await new Promise(resolve=>setTimeout(resolve,2500));
+        updateSummary();renderList();updateProgress(done,total,"Recherche des sources audio autorisées");
+        if(interrupted)break;
+        if(i+batchSize<limit)await new Promise(resolve=>setTimeout(resolve,500));
       }
       if(total>limit&&!interrupted){
         for(let j=limit;j<total;j++)pendingItems.push({...playlistTracks[j],reason:"Limite de recherches par session atteinte."});
-        $("catalogWarning").textContent="La recherche est limitée à 150 titres par session pour respecter les limites du catalogue gratuit. Les autres titres restent non vérifiés.";
+        $("catalogWarning").textContent="La recherche est limitée à 150 titres par session pour préserver le catalogue gratuit. Les autres titres restent non vérifiés.";
         $("catalogWarning").classList.remove("hidden");
       }
-      isSearching=false;$("startImport").disabled=false;$("startImport").textContent="Analyser la playlist";
+      isSearching=false;
+      $("startImport").disabled=false;$("startImport").textContent="Importer la playlist";
+      $("parsePasted").disabled=false;$("parsePasted").textContent="Analyser la liste collée";
       updateProgress(foundItems.length+missingItems.length+pendingItems.length,total,"Recherche terminée");
       $("playlistMeta").textContent=foundItems.length+" correspondance(s), "+missingItems.length+" sans résultat et "+pendingItems.length+" non vérifié(s).";
       $("zipStatus").textContent=foundItems.length?"Prêt à vérifier les fichiers et créer l'archive ZIP.":"Aucun fichier candidat à regrouper.";
@@ -303,59 +327,107 @@
       isZipping=false;updateSummary();renderList();
     }
 
-    async function importPlaylist(id){
-      if(isSearching)return;isSearching=true;
-      $("importError").classList.add("hidden");$("catalogWarning").classList.add("hidden");$("resultsPanel").style.display="block";$("resultsPanel").scrollIntoView({behavior:"smooth",block:"start"});
-      $("startImport").disabled=true;$("startImport").textContent="Importation…";
-      $("playlistTitle").textContent="Playlist Spotify";$("playlistMeta").textContent="Récupération des titres…";
-      updateProgress(0,0,"Connexion à Spotify");playlistTracks=[];foundItems=[];missingItems=[];pendingItems=[];downloadFailedItems=[];zipSuccessItems=[];activeTab="found";$("zipBar").style.width="0%";$("zipStatus").textContent="En attente des résultats de recherche.";$("zipDescription").textContent="Les fichiers trouvés seront vérifiés puis regroupés dans un ZIP.";updateSummary();renderList();
-      try{
-        let token=await accessToken();if(!token){$("startImport").disabled=false;$("startImport").textContent="Analyser la playlist";isSearching=false;sessionStorage.setItem("tl_pending",id);await connectSpotify();return}
-        let next="https://api.spotify.com/v1/playlists/"+encodeURIComponent(id)+"/items?limit=100&offset=0",pages=0,name="";
-        while(next&&pages<10&&playlistTracks.length<1000){
-          const u=new URL(next);if(u.protocol!=="https:"||u.hostname!=="api.spotify.com"||!u.pathname.startsWith("/v1/playlists/"))throw new Error("Réponse de pagination Spotify non reconnue.");
-          let response=await fetch(u.href,{headers:{Authorization:"Bearer "+token}});
-          if(response.status===401){token=await accessToken(true);if(!token)throw new Error("Session Spotify expirée. Reconnecte-toi.");response=await fetch(u.href,{headers:{Authorization:"Bearer "+token}})}
-          if(!response.ok){
-            if(response.status===403)throw new Error("Spotify refuse l’accès (403). L’application Personal exige Premium pour son propriétaire et seuls cinq autres utilisateurs autorisés peuvent l’utiliser.");
-            if(response.status===404)throw new Error("Playlist inaccessible ou introuvable. Vérifie le lien et sa visibilité.");
-            if(response.status===429)throw new Error("Spotify limite temporairement les demandes. Réessaie plus tard.");
-            throw new Error("Erreur Spotify : "+response.status);
-          }
-          const data=await response.json();if(!name&&data.name)name=data.name;
-          for(const row of data.items||[]){const track=row.item||row.track;if(!track||!track.name||track.type==="episode")continue;playlistTracks.push({title:track.name,artist:(track.artists||[]).map(a=>a.name).filter(Boolean).join(", "),spotifyUrl:track.external_urls?.spotify||""});if(playlistTracks.length>=1000)break}
-          next=data.next||null;pages++;
+    function parsePlaylistText(raw){
+      const text=String(raw||"").replace(/\r/g,"").trim();
+      if(!text)return [];
+      const rows=text.split("\n").map(line=>line.trim()).filter(Boolean);
+      const tracks=[];
+      const add=(title,artist)=>{
+        title=String(title||"").trim().replace(/^\d+[.)-]\s*/,"");
+        artist=String(artist||"").trim();
+        if(!title||/^(titre|title|song|track|chanson)$/i.test(title))return;
+        if(title.length>220||artist.length>220)return;
+        tracks.push({title,artist});
+      };
+      const tabbed=rows.some(line=>line.includes("\t"));
+      if(tabbed){
+        const table=rows.map(line=>line.split("\t").map(cell=>cell.trim()));
+        const header=table[0].map(cell=>cell.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""));
+        const titleAliases=["titre","title","song","track","chanson","name"];
+        const artistAliases=["artiste","artist","artists","interprete"];
+        let titleIndex=header.findIndex(x=>titleAliases.includes(x));
+        let artistIndex=header.findIndex(x=>artistAliases.includes(x));
+        const hasHeader=titleIndex>=0||artistIndex>=0;
+        if(titleIndex<0)titleIndex=0;
+        if(artistIndex<0)artistIndex=table[0].length>1?1:-1;
+        for(const row of table.slice(hasHeader?1:0)){
+          if(row.length<=titleIndex)continue;
+          add(row[titleIndex],artistIndex>=0?row[artistIndex]:"");
         }
-        if(!playlistTracks.length)throw new Error("Aucun morceau accessible dans cette playlist. Vérifie le lien et les autorisations Spotify.");
-        $("playlistTitle").textContent=name||"Playlist Spotify";$("playlistMeta").textContent=playlistTracks.length+" titres importés. Recherche des sources MP3 ouvertes…";
-        $("totalCount").textContent=playlistTracks.length+" titres";await searchPlaylistAudio();
-      }catch(error){showError(error.message||"Impossible d'importer cette playlist.");$("startImport").disabled=false;$("startImport").textContent="Analyser la playlist";isSearching=false;$("playlistMeta").textContent="Import non terminé."}
+      }else{
+        for(const line of rows){
+          const cleaned=line.replace(/^\d+[.)-]\s*/,"");
+          const split=cleaned.split(/\s+[—–|]\s+|\s+-\s+/);
+          if(split.length>=2)add(split[1],split[0]);
+          else add(cleaned,"");
+        }
+      }
+      const seen=new Set();
+      return tracks.filter(track=>{
+        const key=(track.title+"|"+track.artist).toLocaleLowerCase();
+        if(seen.has(key))return false;
+        seen.add(key);return true;
+      });
     }
-    function showError(message){$("importError").textContent=message;$("importError").classList.remove("hidden")}
-    $("connectSpotify").addEventListener("click",()=>connectSpotify().catch(e=>setSpotifyState("Connexion impossible : "+e.message)));
-    $("disconnectSpotify").addEventListener("click",clearSpotify);
-    $("startImport").addEventListener("click",()=>{
-      const id=playlistIdFromUrl($("spotifyUrl").value);
-      if(!id){$("resultsPanel").style.display="block";showError("Colle un lien valide de playlist Spotify publique.");return}
-      if(!spotifyClientId()){setSpotifyState("Client ID manquant. L’API Personal exige Premium pour le propriétaire de l’application. Ne paie pas uniquement pour ce projet.");return}
-      importPlaylist(id);
+    function resetWorkspace(name,tracks){
+      playlistTracks=tracks;foundItems=[];missingItems=[];pendingItems=[];downloadFailedItems=[];zipSuccessItems=[];
+      activeTab="found";isSearching=true;
+      $("importError").classList.add("hidden");$("catalogWarning").classList.add("hidden");
+      $("resultsPanel").style.display="block";$("resultsPanel").scrollIntoView({behavior:"smooth",block:"start"});
+      $("startImport").disabled=true;$("startImport").textContent="Importation…";
+      $("parsePasted").disabled=true;$("parsePasted").textContent="Analyse…";
+      $("playlistTitle").textContent=name||"Playlist importée";
+      $("playlistMeta").textContent=tracks.length+" titres importés. Recherche des sources audio ouvertes…";
+      $("totalCount").textContent=tracks.length+" titres";
+      $("zipBar").style.width="0%";$("zipStatus").textContent="En attente des résultats de recherche.";
+      $("zipDescription").textContent="Les sources proposées seront vérifiées puis regroupées dans une archive ZIP.";
+      updateProgress(0,tracks.length,"Recherche des sources audio autorisées");
+      updateSummary();renderList();
+      searchPlaylistAudio().catch(error=>{
+        isSearching=false;$("startImport").disabled=false;$("parsePasted").disabled=false;
+        showError("La recherche a rencontré une erreur : "+(error.message||"erreur inconnue"));
+      });
+    }
+    async function importPlaylist(url){
+      const id=playlistIdFromUrl(url);
+      if(!id){$("resultsPanel").style.display="block";showError("Colle un lien valide vers une playlist Spotify publique.");return}
+      if(isSearching)return;
+      isSearching=true;$("startImport").disabled=true;$("startImport").textContent="Importation…";
+      $("importError").classList.add("hidden");$("resultsPanel").style.display="block";
+      $("playlistTitle").textContent="Playlist Spotify";$("playlistMeta").textContent="Lecture des informations publiques…";
+      $("trackList").innerHTML='<div class="empty"><b>Import en cours</b>Récupération des titres publics de la playlist.</div>';
+      try{
+        const endpoint="/.netlify/functions/spotify-playlist?url="+encodeURIComponent("https://open.spotify.com/playlist/"+id);
+        const response=await fetch(endpoint,{headers:{Accept:"application/json"},cache:"no-store"});
+        let data={};try{data=await response.json()}catch{}
+        if(!response.ok)throw new Error(data.error||("Import impossible (HTTP "+response.status+")."));
+        if(!Array.isArray(data.tracks)||!data.tracks.length)throw new Error("Spotify n’a renvoyé aucun titre. Essaie de coller la liste dans la zone de secours.");
+        const tracks=data.tracks.map(track=>({title:String(track.title||track.name||"").trim(),artist:String(track.artist||"").trim(),spotifyUrl:String(track.spotifyUrl||"")})).filter(track=>track.title);
+        if(!tracks.length)throw new Error("Aucun titre exploitable n’a été renvoyé par Spotify.");
+        resetWorkspace(data.name||"Playlist Spotify",tracks);
+        if(data.limited)$("playlistMeta").textContent=tracks.length+" titres importés depuis l’aperçu public. Si la playlist est plus longue, colle le reste dans la zone de secours.";
+      }catch(error){
+        isSearching=false;$("startImport").disabled=false;$("startImport").textContent="Importer la playlist";
+        $("parsePasted").disabled=false;$("playlistMeta").textContent="Import automatique impossible.";
+        showError((error.message||"Import impossible.")+" Tu peux utiliser la zone « Colle les titres » juste au-dessus.");
+      }
+    }
+    $("startImport").addEventListener("click",()=>importPlaylist($("spotifyUrl").value));
+    $("spotifyUrl").addEventListener("keydown",event=>{if(event.key==="Enter")importPlaylist($("spotifyUrl").value)});
+    $("parsePasted").addEventListener("click",()=>{
+      const tracks=parsePlaylistText($("trackPaste").value);
+      if(!tracks.length){$("resultsPanel").style.display="block";showError("Aucun titre reconnu. Utilise une ligne par morceau, par exemple « Daft Punk — One More Time », ou colle un tableau avec des colonnes Titre et Artiste.");return}
+      resetWorkspace("Liste collée",tracks);
     });
     $("foundTab").addEventListener("click",()=>{activeTab="found";renderList()});
     $("missingTab").addEventListener("click",()=>{activeTab="missing";renderList()});
     $("pendingTab").addEventListener("click",()=>{activeTab="pending";renderList()});
     $("downloadZip").addEventListener("click",downloadZip);
     $("exportMissing").addEventListener("click",()=>{
-      const lines=["Titres sans source MP3 trouvée",...missingItems.map(t=>(t.artist?t.artist+" - ":"")+t.title),"","Fichiers dont le téléchargement ZIP a échoué",...downloadFailedItems.map(t=>(t.track.artist?t.track.artist+" - ":"")+t.track.title+" — "+t.reason),"","Titres non vérifiés",...pendingItems.map(t=>(t.artist?t.artist+" - ":"")+t.title+(t.reason?" — "+t.reason:""))];
+      const lines=["Titres sans source audio ouverte trouvée",...missingItems.map(t=>(t.artist?t.artist+" - ":"")+t.title),"","Fichiers dont le téléchargement ZIP a échoué",...downloadFailedItems.map(t=>(t.track.artist?t.track.artist+" - ":"")+t.track.title+" — "+t.reason),"","Titres non vérifiés",...pendingItems.map(t=>(t.artist?t.artist+" - ":"")+t.title+(t.reason?" — "+t.reason:""))];
       const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
       a.href=url;a.download="titres-non-trouves.txt";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);
     });
-    async function handleOAuthReturn(){
-      await exchangeCode();
-      if(!sessionStorage.getItem("tl_access")&&!spotifyClientId())setSpotifyState("Le Client ID Spotify reste à configurer. L’API Personal exige Premium pour le propriétaire de l’application.");
-      else if(sessionStorage.getItem("tl_access"))setSpotifyState("Spotify connecté pour cette session.");
-    }
-    setSpotifyState("Colle le lien d’une playlist publique. Configure le Client ID pour activer Spotify.");
-    handleOAuthReturn().catch(e=>setSpotifyState(e.message));
   </script>
 </body>
 </html>
