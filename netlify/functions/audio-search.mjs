@@ -86,63 +86,95 @@ async function fetchJson(url, timeoutMs = 7000) {
 }
 
 async function searchCcmixter(track) {
-  const query = [track.title, track.artist].filter(Boolean).join(" ").trim();
-  if (!query) return [];
-  const url = "https://ccmixter.org/api/query?" + new URLSearchParams({
-    limit: "25",
-    f: "json",
-    search: query
-  });
-  const rows = await fetchJson(url);
-  if (!Array.isArray(rows)) return [];
-  const results = [];
-  for (const row of rows) {
-    const licenseUrl = row.license_url || "";
-    const license = licenseCode(licenseUrl);
-    if (!ALLOWED_LICENSES.has(license)) continue;
-    const files = Array.isArray(row.files) ? row.files : [];
-    const file = files.find(item => {
-      const ext = String(item.file_format_info?.["default-ext"] || item.file_nicname || "").toLowerCase();
-      const mime = String(item.file_format_info?.mime_type || "").toLowerCase();
-      const media = String(item.file_format_info?.["media-type"] || "").toLowerCase();
-      return (ext === "mp3" || mime === "audio/mpeg") && (media === "audio" || mime === "audio/mpeg");
+  const queries = [
+    [track.title, track.artist].filter(Boolean).join(" ").trim(),
+    track.title
+  ].filter((query, index, list) => query && list.indexOf(query) === index);
+
+  const all = [];
+  const seen = new Set();
+
+  for (const query of queries) {
+    const url = "https://ccmixter.org/api/query?" + new URLSearchParams({
+      limit: "25",
+      f: "json",
+      search: query
     });
-    if (!file) continue;
-    const url = toHttps(file.download_url);
-    const landing = toHttps(row.file_page_url);
-    if (!url || !landing) continue;
-    results.push({
-      title: String(row.upload_name || ""),
-      creator: String(row.user_real_name || row.user_name || ""),
-      url,
-      foreign_landing_url: landing,
-      license,
-      license_url: toHttps(licenseUrl),
-      provider: "ccMixter",
-      source: "ccMixter",
-      size: Number(file.file_rawsize || 0) || null
-    });
+    const rows = await fetchJson(url);
+    if (!Array.isArray(rows)) continue;
+
+    for (const row of rows) {
+      const licenseUrl = row.license_url || "";
+      const license = licenseCode(licenseUrl);
+      if (!ALLOWED_LICENSES.has(license)) continue;
+
+      const files = Array.isArray(row.files) ? row.files : [];
+      const file = files.find(item => {
+        const ext = String(item.file_format_info?.["default-ext"] || item.file_nicname || "").toLowerCase();
+        const mime = String(item.file_format_info?.mime_type || "").toLowerCase();
+        const media = String(item.file_format_info?.["media-type"] || "").toLowerCase();
+        return (ext === "mp3" || mime === "audio/mpeg") && (media === "audio" || mime === "audio/mpeg");
+      });
+      if (!file) continue;
+
+      const url = toHttps(file.download_url);
+      const landing = toHttps(row.file_page_url);
+      if (!url || !landing || seen.has(url)) continue;
+      seen.add(url);
+      all.push({
+        title: String(row.upload_name || ""),
+        creator: String(row.user_real_name || row.user_name || ""),
+        url,
+        foreign_landing_url: landing,
+        license,
+        license_url: toHttps(licenseUrl),
+        provider: "ccMixter",
+        source: "ccMixter",
+        size: Number(file.file_rawsize || 0) || null
+      });
+    }
+    if (all.length) break;
   }
-  return results;
+  return all;
 }
 
 async function searchInternetArchive(track) {
-  const terms = safeWords([track.title, track.artist].filter(Boolean).join(" "));
-  if (!terms.length) return [];
+  const queries = [
+    [track.title, track.artist].filter(Boolean).join(" ").trim(),
+    track.title
+  ].filter((query, index, list) => query && list.indexOf(query) === index);
 
-  // Use the same music-focused collections as the open-source CCMusic Search project.
-  // This deliberately excludes general radio, talks and live recordings without a CC licence.
   const musicFilter = "mediatype:(audio) AND collection:(audio_music OR netlabels) AND licenseurl:(*http*)";
-  const q = "(" + terms.join(" ") + ") AND " + musicFilter;
-  const params = new URLSearchParams({ q, rows: "30", output: "json" });
-  for (const field of ["identifier", "title", "creator", "licenseurl", "format", "mediatype", "description"]) {
-    params.append("fl[]", field);
+  const docs = [];
+  const seen = new Set();
+
+  for (const query of queries) {
+    const terms = safeWords(query);
+    if (!terms.length) continue;
+    const q = "(" + terms.join(" ") + ") AND " + musicFilter;
+    const params = new URLSearchParams({ q, rows: "30", output: "json" });
+    for (const field of ["identifier", "title", "creator", "licenseurl", "format", "mediatype", "description"]) {
+      params.append("fl[]", field);
+    }
+    const data = await fetchJson("https://archive.org/advancedsearch.php?" + params.toString());
+    const rows = Array.isArray(data.response?.docs) ? data.response.docs : [];
+    for (const doc of rows) {
+      if (!doc?.identifier || doc.mediatype !== "audio" || seen.has(doc.identifier)) continue;
+      seen.add(doc.identifier);
+      docs.push(doc);
+    }
+    const best = docs
+      .map(doc => ({ doc, license: licenseCode(doc.licenseurl) }))
+      .filter(item => ALLOWED_LICENSES.has(item.license))
+      .sort((a, b) => {
+        const aScore = similarity(track.title, a.doc.title) * 0.82 + similarity(track.artist, a.doc.creator) * 0.18;
+        const bScore = similarity(track.title, b.doc.title) * 0.82 + similarity(track.artist, b.doc.creator) * 0.18;
+        return bScore - aScore;
+      });
+    if (best.length) break;
   }
 
-  const data = await fetchJson("https://archive.org/advancedsearch.php?" + params.toString());
-  const docs = Array.isArray(data.response?.docs) ? data.response.docs : [];
   const eligible = docs
-    .filter(doc => doc && doc.identifier && doc.mediatype === "audio")
     .map(doc => ({ doc, license: licenseCode(doc.licenseurl) }))
     .filter(item => ALLOWED_LICENSES.has(item.license))
     .sort((a, b) => {
