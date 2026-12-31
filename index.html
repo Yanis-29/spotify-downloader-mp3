@@ -147,8 +147,8 @@
       $("missingCount").textContent=(missingItems.length+downloadFailedItems.length)+" non téléchargeables";
       $("pendingCount").textContent=pendingItems.length+" non vérifiés";
       $("exportMissing").classList.toggle("hidden",missingItems.length+downloadFailedItems.length+pendingItems.length===0);
-      $("downloadZip").disabled=isZipping||foundItems.length===0;
-      $("downloadZip").textContent=isZipping?"Préparation du ZIP…":"↓ Télécharger le ZIP ("+foundItems.length+")";
+      $("downloadZip").disabled=isSearching||isZipping||foundItems.length===0;
+      $("downloadZip").textContent=isSearching?"Recherche en cours…":(isZipping?"Préparation du ZIP…":"↓ Télécharger le ZIP ("+foundItems.length+")");
     }
     function safeHttps(value){try{const u=new URL(value);return u.protocol==="https:"?u.href:""}catch{return""}}
     function normal(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim()}
@@ -308,7 +308,7 @@
       $("importError").classList.add("hidden");$("catalogWarning").classList.add("hidden");$("resultsPanel").style.display="block";$("resultsPanel").scrollIntoView({behavior:"smooth",block:"start"});
       $("startImport").disabled=true;$("startImport").textContent="Importation…";
       $("playlistTitle").textContent="Playlist Spotify";$("playlistMeta").textContent="Récupération des titres…";
-      updateProgress(0,0,"Connexion à Spotify");playlistTracks=[];foundItems=[];missingItems=[];pendingItems=[];downloadFailedItems=[];zipSuccessItems=[];updateSummary();renderList();
+      updateProgress(0,0,"Connexion à Spotify");playlistTracks=[];foundItems=[];missingItems=[];pendingItems=[];downloadFailedItems=[];zipSuccessItems=[];activeTab="found";$("zipBar").style.width="0%";$("zipStatus").textContent="En attente des résultats de recherche.";$("zipDescription").textContent="Les fichiers trouvés seront vérifiés puis regroupés dans un ZIP.";updateSummary();renderList();
       try{
         let token=await accessToken();if(!token){$("startImport").disabled=false;$("startImport").textContent="Analyser la playlist";isSearching=false;sessionStorage.setItem("tl_pending",id);await connectSpotify();return}
         let next="https://api.spotify.com/v1/playlists/"+encodeURIComponent(id)+"/items?limit=100&offset=0",pages=0,name="";
