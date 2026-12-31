@@ -4,7 +4,7 @@
 
 Aucun Client ID, Client Secret, OAuth ou compte Premium n'est nécessaire. L'import automatique s'appuie sur les métadonnées exposées par l'aperçu public Spotify, via le paquet open source `spotify-url-info` dans une Netlify Function.
 
-Seules les playlists publiques sont prises en charge. L'aperçu public peut être partiel ou indisponible si Spotify modifie son site. Dans ce cas, colle une liste au format « Artiste — Titre » dans la seconde zone du site, une ligne par morceau. Les lignes en colonnes séparées par des tabulations sont aussi acceptées.
+Seules les playlists publiques sont prises en charge. Le composant `spotify-url-info` expose au maximum 100 titres par playlist. Si le site atteint cette limite, colle les titres restants dans la seconde zone : ils sont ajoutés sans doublons. L'aperçu public peut aussi être temporairement indisponible si Spotify modifie son site. Le format conseillé est « Titre — Artiste », une ligne par morceau ; les tableaux séparés par des tabulations sont acceptés.
 
 ## Recherche et archive ZIP
 
