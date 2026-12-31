@@ -252,7 +252,7 @@
             const hasProviderFailure=batchAlternateFailed||!!result.openverseError||
               !providerState||providerState.ccmixter!=="ok"||providerState.internetArchive!=="ok";
             if(hasProviderFailure){
-              const reason=alternateSearchFailed
+              const reason=batchAlternateFailed
                 ?"Les catalogues complémentaires n'ont pas répondu."
                 :"Au moins un catalogue n'a pas répondu ; résultat non confirmé.";
               pendingItems.push({...result.track,reason});
