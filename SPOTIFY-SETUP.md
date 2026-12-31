@@ -1,25 +1,23 @@
 # Configuration et utilisation de TRACKLIST
 
-## Vue d'ensemble
+## Import public Spotify
 
-Le site est une application statique publiée depuis GitHub/Netlify. Il n'utilise aucune Netlify Function, aucun serveur séparé et aucun Client Secret.
+Aucun Client ID, Client Secret, OAuth ou compte Premium n'est nécessaire. L'import automatique s'appuie sur les métadonnées exposées par l'aperçu public Spotify, via le paquet open source `spotify-url-info` dans une Netlify Function.
 
-## Spotify
-
-Le site utilise Authorization Code with PKCE dans le navigateur pour lire les métadonnées accessibles d'une playlist publique. Le Client ID est à renseigner dans spotify-config.js. Ne place jamais de Client Secret dans le dépôt.
-
-Les applications Spotify Personal exigent Premium pour leur propriétaire et sont limitées au propriétaire et à cinq autres utilisateurs autorisés. Si tu ne remplis pas les conditions, ne paie pas uniquement pour ce projet. L'import Spotify restera inactif tant qu'une application développeur autorisée n'est pas disponible.
+Seules les playlists publiques sont prises en charge. L'aperçu public peut être partiel ou indisponible si Spotify modifie son site. Dans ce cas, colle une liste au format « Artiste — Titre » dans la seconde zone du site, une ligne par morceau. Les lignes en colonnes séparées par des tabulations sont aussi acceptées.
 
 ## Recherche et archive ZIP
 
-Openverse est interrogé par titre et artiste avec un filtre MP3 et une liste de licences ouvertes. Les correspondances restent des candidates : vérifie la licence, le créateur et la page d'origine.
+Openverse est interrogé par titre et artiste en filtrant les MP3 répertoriés sous licences ouvertes. Une correspondance textuelle n'est pas une garantie qu'il s'agit du même enregistrement. Vérifie le créateur, la source et la licence.
 
-Le bouton « Télécharger le ZIP » récupère les URLs de fichiers depuis le navigateur. Les sites tiers doivent autoriser les requêtes CORS pour que cela fonctionne. Si un hébergeur bloque l'accès, son fichier sera affiché dans « Non téléchargeables ». Le site ne contourne pas ces restrictions.
+Le bouton ZIP récupère les fichiers tiers directement depuis le navigateur. Les sites tiers doivent autoriser les requêtes CORS. Si un hébergeur bloque l'accès, son fichier sera affiché dans « Non téléchargeables » ; le site ne contourne pas ce blocage.
 
-L'archive contient les MP3 récupérés et un fichier ATTRIBUTIONS.txt. Limites actuelles : 35 Mo par fichier, 150 Mo par ZIP et 150 recherches de morceaux par session. Les recherches qui dépassent les limites du catalogue sont indiquées « Non vérifiées ».
+Limites : 35 Mo par fichier, 150 Mo par archive et 150 recherches de morceaux par session. Les recherches sont réalisées par lots de trois pour réduire le temps d'attente. En cas de limite ou d'erreur Openverse, les titres non traités sont indiqués « Non vérifiés ».
 
-## Netlify gratuit
+Le site ne télécharge pas l'audio protégé de Spotify.
 
-Le site n'utilise aucune Netlify Function. Reste sur l'offre Free : ne souscris pas à un plan payant et n'achète pas de crédits. Si le quota gratuit est atteint, attends son renouvellement ; ne dépense rien pour ce projet.
+## Netlify Free
 
-Dans Netlify, garde main, une commande de build vide et Publish directory « . ».
+Le dépôt comprend `netlify.toml`, `package.json` et `netlify/functions/spotify-playlist.mjs`. Netlify doit installer `spotify-url-info` puis publier le site et sa fonction.
+
+L'offre Free est à 0 € mais les déploiements de production, requêtes et exécutions de fonctions utilisent le quota mensuel de crédits. Le plan Free a un plafond strict et pas de recharge automatique payante. Reste sur Free et n'active pas d'achat de crédits.
