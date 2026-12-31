@@ -214,7 +214,7 @@
       foundItems=[];missingItems=[];pendingItems=[];downloadFailedItems=[];zipSuccessItems=[];updateSummary();
       $("catalogWarning").classList.add("hidden");$("catalogWarning").textContent="";
       const total=playlistTracks.length,limit=Math.min(total,150),batchSize=3;
-      let done=0,openversePaused=false,alternateSearchFailed=false;
+      let done=0,openversePaused=false;
       for(let i=0;i<limit;i+=batchSize){
         const batch=playlistTracks.slice(i,Math.min(i+batchSize,limit));
         const outcomes=await Promise.all(batch.map(async track=>{
@@ -226,12 +226,12 @@
           }
         }));
         const unresolved=outcomes.filter(result=>!result.candidate);
-        let alternateResults=[];
+        let alternateResults=[],batchAlternateFailed=false;
         if(unresolved.length){
           try{
             alternateResults=await searchAdditionalCatalogs(unresolved.map(result=>result.track));
           }catch(error){
-            alternateSearchFailed=true;
+            batchAlternateFailed=true;
             $("catalogWarning").textContent=error.message+" Les titres sans résultat complémentaire seront marqués « Non vérifiés ».";
             $("catalogWarning").classList.remove("hidden");
           }
@@ -249,7 +249,7 @@
           if(candidate){
             foundItems.push({track:result.track,candidate,downloadedInZip:false});
           }else{
-            const hasProviderFailure=alternateSearchFailed||!!result.openverseError||
+            const hasProviderFailure=batchAlternateFailed||!!result.openverseError||
               !providerState||providerState.ccmixter!=="ok"||providerState.internetArchive!=="ok";
             if(hasProviderFailure){
               const reason=alternateSearchFailed
