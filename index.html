@@ -248,7 +248,14 @@
         body:JSON.stringify({tracks:tracks.map(track=>({title:track.title,artist:track.artist||""}))}),
         cache:"no-store"
       });
-      if(!response.ok)throw new Error("Les catalogues complémentaires sont indisponibles ("+response.status+").");
+      if(!response.ok){
+        const status=response.status;
+        const error=new Error(status===402||status===403||status===404||status===503
+          ?"Le service de recherche secondaire est indisponible (HTTP "+status+"). Netlify peut être en pause faute de crédits : les résultats Openverse restent disponibles, mais les autres catalogues ne peuvent pas être interrogés."
+          :"Les catalogues complémentaires sont indisponibles (HTTP "+status+").");
+        error.httpStatus=status;
+        throw error;
+      }
       const data=await response.json();
       return Array.isArray(data.results)?data.results:[];
     }
@@ -271,13 +278,14 @@
           }
         }));
         const unresolved=outcomes.filter(result=>!result.candidate);
-        let alternateResults=[],batchAlternateFailed=false;
+        let alternateResults=[],batchAlternateFailed=false,batchAlternateError="";
         if(unresolved.length){
           try{
             alternateResults=await searchAdditionalCatalogs(unresolved.map(result=>result.track));
           }catch(error){
             batchAlternateFailed=true;
-            $("catalogWarning").textContent=error.message+" Les titres sans résultat complémentaire seront marqués « Non vérifiés ».";
+            batchAlternateError=error.message||"Les catalogues complémentaires n'ont pas répondu.";
+            $("catalogWarning").textContent=batchAlternateError+" Les titres sans résultat complémentaire seront marqués « Non vérifiés ».";
             $("catalogWarning").classList.remove("hidden");
           }
         }
@@ -298,8 +306,8 @@
               !providerState||providerState.ccmixter!=="ok"||providerState.internetArchive!=="ok";
             if(hasProviderFailure){
               const reason=batchAlternateFailed
-                ?"Les catalogues complémentaires n'ont pas répondu."
-                :"Au moins un catalogue n'a pas répondu ; résultat non confirmé.";
+                ?batchAlternateError
+                :(result.openverseError||"Au moins un catalogue n'a pas répondu ; résultat non confirmé.");
               pendingItems.push({...result.track,reason});
             }else{
               missingItems.push(result.track);
