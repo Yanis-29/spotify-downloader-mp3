@@ -37,7 +37,7 @@
           <input class="urlinput" id="spotifyUrl" type="url" autocomplete="url" placeholder="https://open.spotify.com/playlist/..." aria-describedby="urlHelp">
           <button class="btn primary" id="startImport" type="button">Analyser la playlist <span aria-hidden="true">→</span></button>
         </div>
-        <div class="helper" id="urlHelp">Utilise une playlist publique. Le site demande une autorisation Spotify pour lire ses titres, mais jamais pour télécharger ses fichiers audio.</div>
+        <div class="helper" id="urlHelp">Utilise une playlist publique. L’API Spotify Personal exige Premium pour le propriétaire de l’application ; si tu n’as pas Premium, ne paie pas uniquement pour ce projet. Le site ne télécharge jamais l’audio Spotify.</div>
         <div class="connectrow">
           <button class="btn secondary tiny" id="connectSpotify" type="button">Connecter Spotify</button>
           <button class="btn subtle tiny hidden" id="disconnectSpotify" type="button">Déconnecter</button>
@@ -172,12 +172,14 @@
       foundItems=[];missingItems=[];pendingItems=[];updateSummary();
       $("catalogWarning").classList.add("hidden");$("catalogWarning").textContent="";
       const total=playlistTracks.length,limit=Math.min(total,150);
+      let aborted=false;
       for(let i=0;i<limit;i++){
         const track=playlistTracks[i];
         try{
           const candidate=await searchOpenverse(track);
           if(candidate)foundItems.push({track,candidate});else missingItems.push(track);
         }catch(error){
+          aborted=true;
           for(let j=i;j<total;j++)pendingItems.push({...playlistTracks[j],reason:error.message});
           $("catalogWarning").textContent=error.message+" Les titres restants sont classés « Non vérifiés » : aucune conclusion n’est tirée sur leur disponibilité.";
           $("catalogWarning").classList.remove("hidden");
@@ -186,7 +188,7 @@
         updateSummary();renderList();updateProgress(i+1,total,"Recherche des sources audio autorisées");
         if(i<limit-1)await new Promise(resolve=>setTimeout(resolve,3200));
       }
-      if(total>limit){
+      if(total>limit&&!aborted){
         for(let j=limit;j<total;j++)pendingItems.push({...playlistTracks[j],reason:"Au-delà de la limite de 150 recherches de cette session."});
         $("catalogWarning").textContent="La recherche automatique est limitée à 150 titres par session pour respecter les limites du catalogue gratuit. Les autres titres restent non vérifiés.";
         $("catalogWarning").classList.remove("hidden");
