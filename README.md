@@ -23,7 +23,7 @@ Cela fonctionne uniquement avec les playlists publiques et peut renvoyer une lis
 - Les licences Openverse sont issues des métadonnées des sources. Vérifie la licence et les conditions sur la page d'origine avant de réutiliser un fichier.
 - Certains hébergeurs bloquent le téléchargement direct depuis le navigateur (CORS). Ces fichiers sont affichés comme non téléchargeables ; le site ne contourne pas ce blocage.
 - Limites du ZIP : 35 Mo par fichier et 150 Mo par archive.
-- La recherche Openverse est limitée à 150 titres par session et utilise trois requêtes parallèles pour réduire l'attente. En cas de limitation du catalogue, le reste est classé « Non vérifié ».
+- La recherche Openverse est limitée à 150 titres par session, espacée d’environ 3,2 secondes et plafonnée localement à 180 appels par jour. ccMixter et Internet Archive essaient aussi une recherche par titre seul si la recherche titre+artiste est trop large. En cas de limitation du catalogue, le reste est classé « Non vérifié ».
 
 ## Déploiement gratuit
 
