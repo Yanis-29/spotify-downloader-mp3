@@ -37,3 +37,8 @@ Le dépôt contient `netlify.toml`, `package.json` et la fonction Netlify. Conne
 ## Licence
 
 Le code du site est distribué sous MIT. Les fichiers audio tiers conservent leurs licences propres ; la licence du code ne s'applique pas à ces enregistrements.
+
+
+## Si des titres apparaissent « Non vérifiés »
+
+L'import Spotify et les recherches complémentaires ccMixter / Internet Archive passent par des fonctions Netlify. Si le quota de crédits Netlify est épuisé, Netlify met le site et ses fonctions en pause : ces requêtes ne peuvent alors plus répondre. Les titres concernés restent volontairement « Non vérifiés » (ce n'est pas la preuve qu'ils sont introuvables). Sur l'offre Free, il faut attendre le début du prochain cycle de facturation pour que les projets reprennent ; aucun achat de crédits n'est possible sur Free. Le site affiche désormais un message qui distingue ce cas d'une absence réelle de résultat.
