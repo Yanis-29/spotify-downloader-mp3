@@ -476,9 +476,15 @@
     $("startImport").addEventListener("click",()=>importPlaylist($("spotifyUrl").value));
     $("spotifyUrl").addEventListener("keydown",event=>{if(event.key==="Enter")importPlaylist($("spotifyUrl").value)});
     $("parsePasted").addEventListener("click",()=>{
-      const tracks=parsePlaylistText($("trackPaste").value);
-      if(!tracks.length){$("resultsPanel").style.display="block";showError("Aucun titre reconnu. Utilise une ligne par morceau, par exemple « Daft Punk — One More Time », ou colle un tableau avec des colonnes Titre et Artiste.");return}
-      resetWorkspace("Liste collée",tracks);
+      const pasted=parsePlaylistText($("trackPaste").value);
+      if(!pasted.length){$("resultsPanel").style.display="block";showError("Aucun titre reconnu. Utilise une ligne par morceau, par exemple « One More Time — Daft Punk », ou colle un tableau avec des colonnes Titre et Artiste.");return}
+      const merged=playlistTracks.slice();
+      for(const track of pasted){
+        const titleKey=normal(track.title),artistKey=normal(track.artist);
+        const duplicate=merged.some(existing=>normal(existing.title)===titleKey&&(!artistKey||!normal(existing.artist)||normal(existing.artist)===artistKey));
+        if(!duplicate)merged.push(track);
+      }
+      resetWorkspace(playlistTracks.length?"Playlist complétée":"Liste collée",merged);
     });
     $("foundTab").addEventListener("click",()=>{activeTab="found";renderList()});
     $("missingTab").addEventListener("click",()=>{activeTab="missing";renderList()});
