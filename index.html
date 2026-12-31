@@ -143,7 +143,7 @@
     const $=id=>document.getElementById(id);
     const LICENSES=new Set(["cc0","pdm","by","by-sa","by-nd","by-nc","by-nc-sa","by-nc-nd"]);
     const LICENSE_LABELS={cc0:"CC0",pdm:"Domaine public",by:"CC BY","by-sa":"CC BY-SA","by-nd":"CC BY-ND","by-nc":"CC BY-NC","by-nc-sa":"CC BY-NC-SA","by-nc-nd":"CC BY-NC-ND"};
-    let playlistTracks=[],foundItems=[],missingItems=[],pendingItems=[],downloadFailedItems=[],zipSuccessItems=[],activeTab="found",isSearching=false,isZipping=false,lastOpenverseRequestAt=0,openverseRequestsThisPage=0;
+    let playlistTracks=[],foundItems=[],missingItems=[],pendingItems=[],downloadFailedItems=[],zipSuccessItems=[],activeTab="found",isSearching=false,isZipping=false,lastOpenverseRequestAt=0,openverseRequestsThisPage=0,openverseQueue=Promise.resolve(),openversePausedGlobal=false;
 
     function playlistIdFromUrl(value){
       try{
@@ -182,6 +182,20 @@
       return best;
     }
     async function searchOpenverse(track){
+      const task=openverseQueue.then(()=>{
+        if(openversePausedGlobal){
+          const error=new Error("Openverse est en pause après une limite de requêtes.");
+          error.rateLimited=true;throw error;
+        }
+        return searchOpenverseNow(track);
+      });
+      openverseQueue=task.then(()=>undefined,()=>undefined);
+      try{return await task}catch(error){
+        if(error.rateLimited)openversePausedGlobal=true;
+        throw error;
+      }
+    }
+    async function searchOpenverseNow(track){
       const today=new Date().toISOString().slice(0,10);
       let used=0;
       try{
@@ -244,7 +258,7 @@
     async function searchPlaylistAudio(){
       foundItems=[];missingItems=[];pendingItems=[];downloadFailedItems=[];zipSuccessItems=[];updateSummary();
       $("catalogWarning").classList.add("hidden");$("catalogWarning").textContent="";
-      const total=playlistTracks.length,limit=Math.min(total,150),batchSize=1;
+      const total=playlistTracks.length,limit=Math.min(total,150),batchSize=3;
       let done=0,openversePaused=false;
       for(let i=0;i<limit;i+=batchSize){
         const batch=playlistTracks.slice(i,Math.min(i+batchSize,limit));
