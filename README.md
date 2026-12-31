@@ -21,7 +21,7 @@ Projet indépendant, non affilié à Spotify.
 
 ## Important : Spotify et les droits d'auteur
 
-Cette application **ne télécharge pas de fichiers audio depuis Spotify**. Elle utilise le flux d'autorisation officiel Spotify Authorization Code with PKCE pour lire les métadonnées d'une playlist avec l'accord de son utilisateur. Le code fonctionne côté navigateur : aucun Client Secret ni Netlify Function n'est nécessaire. Le propriétaire de l'application doit néanmoins disposer des autorisations développeur requises par Spotify.
+Cette application **ne télécharge pas de fichiers audio depuis Spotify**. Elle utilise le flux d'autorisation officiel Spotify Authorization Code with PKCE pour lire les métadonnées publiques d'une playlist. Le code fonctionne côté navigateur : aucun Client Secret ni Netlify Function n'est nécessaire. Aucun accès aux playlists privées n'est demandé. Le propriétaire de l'application doit néanmoins disposer des autorisations développeur requises par Spotify. Le niveau Personal exige Premium pour le propriétaire, est réservé à un usage personnel non commercial et limite l'application au propriétaire ainsi qu'à cinq autres utilisateurs ajoutés.
 
 Tu peux importer une liste de titres obtenue légalement, puis rechercher des enregistrements correspondants dans le catalogue de musique ouverte d'Openverse. Les résultats peuvent être des versions différentes (reprises, interprétations, extraits ou enregistrements historiques), et ne correspondent pas nécessairement à l'enregistrement de la playlist.
 
@@ -41,7 +41,7 @@ Aucune installation n'est nécessaire :
 1. Ouvre le dépôt GitHub.
 2. Télécharge le projet ou clone-le.
 3. Ouvre le fichier \`index.html\` dans un navigateur récent.
-4. Pour l'import Spotify, configure d'abord le Client ID dans `spotify-config.js` et la Redirect URI dans le tableau de bord Spotify.
+4. Pour l'import Spotify, configure d'abord le Client ID dans `spotify-config.js` et la Redirect URI dans le tableau de bord Spotify. La playlist doit être publique ; l'application ne demande pas l'accès aux playlists privées.
 5. Clique sur « Connecter Spotify », autorise l'accès, puis colle le lien de ta playlist publique.
 6. Tu peux aussi importer une liste CSV/TXT, coller des titres ou charger des fichiers MP3 locaux.
 7. Pour chercher des musiques sous licence ouverte, utilise la section « Explorer le catalogue audio ».
@@ -83,3 +83,5 @@ Ce projet est distribué sous licence MIT. Voir le fichier \`LICENSE\`.
 ## Configuration Spotify et Netlify
 
 Consulte [SPOTIFY-SETUP.md](./SPOTIFY-SETUP.md) pour la configuration PKCE, les limites d'accès Spotify et le déploiement sans payer. Le site n'utilise pas de Netlify Functions : l'authentification PKCE est réalisée directement dans le navigateur.
+
+Pour les conditions d'accès Spotify et les instructions de configuration sans Netlify Functions, consulte [SPOTIFY-SETUP.md](./SPOTIFY-SETUP.md).

@@ -1,38 +1,66 @@
-# Configuration Spotify (PKCE) et hébergement gratuit
+# Configuration Spotify et hébergement gratuit
 
-## Le site n'a pas besoin de Netlify Functions
+## Architecture : pas de serveur Netlify nécessaire
 
-L'application utilise le flux officiel **Authorization Code with PKCE** directement depuis le navigateur. Cela évite d'avoir un serveur Netlify, un Client Secret ou des fonctions Netlify. Seul le **Client ID** (qui n'est pas un secret) est nécessaire dans `spotify-config.js`.
+L'application utilise le flux officiel **Authorization Code with PKCE** directement dans le navigateur. Spotify documente ce flux pour les applications web qui ne peuvent pas conserver de Client Secret.
 
-Les jetons OAuth restent dans `sessionStorage` et sont effacés lorsque la session du navigateur se termine ou lorsque l'utilisateur clique sur Déconnecter. Le code utilise une vérification d'état OAuth et PKCE.
+- Aucun Netlify Function n'est utilisé.
+- Aucun Client Secret n'est placé dans GitHub.
+- Le Client ID est un identifiant public, configuré dans `spotify-config.js`.
+- Les jetons sont conservés dans `sessionStorage` et supprimés à la déconnexion ou à la fermeture de la session.
+- Le site ne demande aucun scope privé : il vise uniquement les informations publiques des playlists.
+- La playlist doit être accessible et publique.
 
-## Configuration quand Spotify donne accès à une application développeur
+## Configuration quand Spotify donne accès à une application
 
-1. Crée une application dans le [Spotify Developer Dashboard](https://developer.spotify.com/dashboard).
-2. Dans les paramètres de l'application, ajoute comme Redirect URI l'adresse exacte du site, avec son chemin. Par exemple : `https://TON-SITE.netlify.app/` ou l'URL GitHub Pages.
-3. Copie le **Client ID**, jamais le Client Secret.
-4. Colle le Client ID dans `spotify-config.js`, à la place de la chaîne vide.
-5. Enregistre le fichier et republie le site.
-6. Clique sur « Connecter Spotify », accepte l'autorisation demandée, puis colle le lien de ta playlist publique.
+1. Crée une application dans le [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), si tu remplis les conditions de Spotify.
+2. Dans les réglages de l'application, ajoute la Redirect URI exacte du site. Exemple : `https://TON-SITE.netlify.app/`.
+3. Copie le **Client ID** (pas le Client Secret).
+4. Remplace la chaîne vide de `spotify-config.js` par ce Client ID.
+5. Enregistre le fichier et laisse Netlify publier le site si ce dépôt est bien relié à ton projet Netlify.
+6. Clique sur « Connecter Spotify », puis colle le lien de la playlist publique et clique sur « Importer la playlist ».
 
-## Limites d'accès Spotify en décembre 2026
+La Redirect URI doit correspondre exactement à l'adresse indiquée dans le Developer Dashboard. Le site utilise `window.location.origin + window.location.pathname` comme Redirect URI.
 
-Les applications du niveau Personal sont destinées à l'usage personnel / non commercial. Spotify demande que le propriétaire de l'application possède Premium ; le propriétaire peut autoriser jusqu'à cinq autres utilisateurs. Pour une intégration ouverte à tous, Spotify demande un accès Business, avec entreprise enregistrée, vérification et approbation.
+## Limites du niveau Spotify Personal (décembre 2026)
 
-Si le compte développeur ne satisfait pas ces conditions, l'authentification ne pourra pas être activée. Ne paie rien pour contourner cette limite : conserve l'import CSV/TXT et le catalogue Openverse en attendant.
+Spotify indique que les nouvelles applications commencent sur le niveau Personal :
 
-## Quotas Netlify : ne pas payer
+- usage personnel, d'apprentissage et non commercial ;
+- le propriétaire de l'application doit avoir Spotify Premium ;
+- l'application est utilisable par le propriétaire et jusqu'à cinq utilisateurs supplémentaires inscrits dans la liste d'autorisation ;
+- une intégration ouverte à tous nécessite le niveau Business, réservé aux entreprises enregistrées et soumis à vérification et approbation.
 
-L'offre Free de Netlify comprend 300 crédits par cycle mensuel, avec une limite stricte. Si le quota est épuisé, les sites sont mis en pause jusqu'au prochain renouvellement. Il n'y a pas de recharge possible sur l'offre Free. Ne passe pas à une offre payante et n'active pas de recharge.
+Si le propriétaire de l'application n'a pas Premium, ou si le compte utilisateur ne figure pas sur la liste autorisée, Spotify peut refuser l'appel API avec une erreur 403. **Ne paie pas un abonnement uniquement pour ce projet** : conserve les importations CSV/TXT et le catalogue Openverse si les conditions Spotify ne sont pas réunies.
 
-Le flux PKCE ci-dessus n'utilise **aucune Netlify Function**, mais Netlify facture toujours certains usages du site statique, notamment 15 crédits par déploiement de production, les requêtes et la bande passante. Si tu as déjà épuisé le quota :
-- les commits GitHub peuvent être conservés ;
-- Netlify ne publiera pas le nouveau déploiement tant que le quota n'aura pas été renouvelé ;
-- tu peux attendre le prochain cycle mensuel sans payer ;
-- pour publier gratuitement en attendant, active GitHub Pages dans le dépôt : Settings → Pages → Deploy from a branch → main → /(root) → Save.
+Les conditions développeur Spotify exigent également que le titulaire ait la capacité juridique d'accepter l'accord développeur. Si tu es mineur, fais vérifier ces conditions par un parent ou un représentant légal avant toute inscription ou acceptation. Ne modifie pas ta date de naissance et ne contourne pas les conditions d'âge.
 
-Les crédits de Netlify ne sont pas un abonnement caché : reste sur Free et ne renseigne aucun moyen de paiement pour ce projet.
+## Quotas Netlify : rester à 0 €
+
+Sur le nouveau plan Free, Netlify indique 300 crédits par mois et une limite stricte :
+
+- déploiement de production : 15 crédits ;
+- Deploy Previews et branch deploys : 0 crédit ;
+- bande passante et requêtes web : consommation supplémentaire selon l'usage.
+
+Avec les **298 crédits disponibles** que tu as indiqués, un déploiement de production à 15 crédits laisserait environ 283 crédits, avant les autres usages du site.
+
+Pour ne rien payer :
+- reste sur le plan Free ;
+- n'achète pas de packs de crédits ;
+- n'active pas d'option de recharge ;
+- si le quota est épuisé, attends le renouvellement du cycle gratuit ou publie temporairement avec GitHub Pages.
+
+Le flux PKCE n'utilise pas de fonctions serveur et ne consomme donc pas de crédits de calcul Netlify Functions. Netlify facture cependant les déploiements de production, les requêtes et la bande passante sur le plan à crédits.
+
+## Dépannage
+
+- **Client ID manquant** : renseigne le Client ID dans `spotify-config.js`.
+- **redirect_uri_mismatch** : compare caractère par caractère la Redirect URI du Developer Dashboard et l'adresse utilisée par le site.
+- **403 Forbidden** : vérifie que le propriétaire de l'application Personal a Premium et que le compte autorisant l'application figure dans la liste des utilisateurs autorisés.
+- **404 Not Found** : vérifie que le lien correspond à une playlist publique accessible.
+- **429 Too Many Requests** : attends avant de relancer l'import.
 
 ## Données et droits
 
-L'intégration lit seulement les métadonnées auxquelles l'utilisateur a autorisé l'accès. Elle ne télécharge pas les fichiers audio Spotify et n'essaie pas de les extraire. Les titres, artistes et pochettes Spotify sont soumis aux conditions et règles d'attribution Spotify.
+Le site importe uniquement les métadonnées accessibles (titres, artistes, albums et liens vers Spotify). Il ne télécharge pas les fichiers audio Spotify et ne tente pas de les extraire. Chaque titre importé renvoie vers sa page Spotify. Les fichiers MP3 de la section Openverse proviennent de sites tiers : vérifie la licence et les conditions sur la page d'origine.
