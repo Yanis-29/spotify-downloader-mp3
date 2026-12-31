@@ -7,13 +7,18 @@
   <meta name="description" content="Importe une playlist Spotify et recherche les fichiers MP3 proposés sous licences ouvertes.">
   <title>Tracklist — Recherche audio</title>
   <style>
-    :root{font-family:"Trebuchet MS","Segoe UI",sans-serif;color:#19243a;background:#f4f2ec;font-synthesis:none;text-rendering:optimizeLegibility;--ink:#19243a;--muted:#737b8a;--line:#e4e1d9;--paper:#fffefa;--blue:#3158d5;--blue2:#e9edff;--orange:#f2a45f;--green:#28794b;--greenbg:#e7f3e9;--red:#a44d4d;--redbg:#f8eaea;--shadow:0 12px 35px rgba(34,43,69,.07)}
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 80% -20%,#e1e8ff 0,transparent 42%),#f4f2ec;color:var(--ink)}button,input{font:inherit}button,a{-webkit-tap-highlight-color:transparent}a{color:inherit}.shell{width:min(920px,calc(100% - 32px));margin:0 auto}.top{height:74px;border-bottom:1px solid var(--line);display:flex;align-items:center}.topinner{display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:11px;text-decoration:none}.mark{width:39px;height:39px;border-radius:13px;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:20px;font-weight:900}.brand b{font-size:15px;letter-spacing:-.04em}.brand small{display:block;color:var(--muted);font-size:10px;font-weight:500;letter-spacing:.04em;margin-top:1px}.tag{border:1px solid #d5dacd;background:#f9fbf4;border-radius:30px;padding:7px 11px;color:#59674c;font-size:10px;font-weight:700}
-    .hero{padding:55px 0 25px;max-width:760px}.kicker{color:var(--blue);font-size:10px;font-weight:900;letter-spacing:.17em;text-transform:uppercase}.hero h1{font-size:clamp(34px,6vw,58px);letter-spacing:-.065em;line-height:1.04;margin:12px 0 13px;font-weight:900}.hero h1 span{color:var(--blue)}.hero p{margin:0;color:var(--muted);font-size:14px;max-width:630px;line-height:1.7}
-    .panel{border:1px solid var(--line);border-radius:22px;background:var(--paper);box-shadow:var(--shadow);overflow:hidden}.import{padding:22px}.fieldlabel{display:block;font-size:11px;font-weight:800;margin-bottom:8px}.inputrow{display:flex;gap:9px}.urlinput{min-width:0;flex:1;padding:14px 15px;border:1px solid #dcdfe8;border-radius:12px;background:#fff;color:var(--ink);font-size:13px;outline:none}.urlinput:focus{border-color:var(--blue);box-shadow:0 0 0 3px #3158d51c}.btn{border:0;border-radius:11px;padding:12px 16px;font-size:12px;font-weight:800;cursor:pointer;transition:transform .15s,background .15s;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}.btn:hover:not(:disabled){transform:translateY(-1px)}.btn:disabled{opacity:.5;cursor:not-allowed}.primary{background:var(--blue);color:#fff}.primary:hover:not(:disabled){background:#2347bd}.secondary{background:var(--blue2);color:var(--blue)}.subtle{background:#f4f2ec;color:var(--ink)}.tiny{padding:8px 10px;font-size:10px}.helper{margin-top:9px;color:var(--muted);font-size:10px;line-height:1.5}.connectrow{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin-top:14px}.connectstate{font-size:10px;color:var(--muted)}.notice{margin:14px 22px 22px;padding:12px 14px;background:#fff4e8;border:1px solid #f1dfca;border-radius:12px;color:#79522d;font-size:10px;line-height:1.55}.notice strong{color:#63421f}
-    .workspace{margin-top:26px;display:none}.summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 19px;border-bottom:1px solid var(--line)}.summarytitle{font-size:13px;font-weight:900}.summarymeta{color:var(--muted);font-size:10px;margin-top:3px}.counts{display:flex;gap:7px;flex-wrap:wrap}.count{border-radius:30px;padding:7px 10px;font-size:10px;font-weight:800;background:#f1f2f5;color:#596274}.count.good{background:var(--greenbg);color:var(--green)}.count.miss{background:var(--redbg);color:var(--red)}.count.pending{background:#fff1dc;color:#8a6028}.status.pending{background:#fff1dc;color:#8a6028}.progressarea{padding:14px 19px;border-bottom:1px solid var(--line)}.progresslabel{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:7px}.progress{height:7px;border-radius:20px;background:#e9e9e6;overflow:hidden}.bar{height:100%;width:0;background:linear-gradient(90deg,var(--blue),#6b8bf0);border-radius:20px;transition:width .2s}.tabs{display:flex;gap:7px;padding:14px 19px 0}.tab{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 12px;font-size:10px;font-weight:800;color:var(--muted);cursor:pointer}.tab.active{background:var(--ink);border-color:var(--ink);color:#fff}.list{padding:10px 19px 19px}.track{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:11px;align-items:center;padding:12px 0;border-bottom:1px solid #efeee9}.track:last-child{border-bottom:0}.num{width:29px;height:29px;border-radius:9px;display:grid;place-items:center;background:#f0f1f5;color:#70798a;font-size:10px;font-weight:800}.trackname{font-size:11px;font-weight:900;overflow-wrap:anywhere}.artist{font-size:10px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}.status{font-size:9px;font-weight:800;border-radius:30px;padding:6px 9px;white-space:nowrap}.status.found{background:var(--greenbg);color:var(--green)}.status.missing{background:var(--redbg);color:var(--red)}.match{grid-column:2/4;margin-top:-3px;background:#f8faf8;border:1px solid #e8eee8;border-radius:10px;padding:10px}.matchtop{display:flex;justify-content:space-between;gap:8px;align-items:start}.matchtitle{font-size:10px;font-weight:800}.matchmeta{font-size:9px;color:var(--muted);margin-top:3px}.license{font-size:9px;color:#526b56;margin-top:7px;line-height:1.45}.license a{color:var(--blue);font-weight:800}.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.empty{padding:32px 16px;text-align:center;color:var(--muted);font-size:11px}.empty b{display:block;color:var(--ink);font-size:13px;margin-bottom:4px}.panelbottom{padding:12px 19px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.smallnote{color:var(--muted);font-size:9px;line-height:1.5}.footer{padding:25px 0 40px;color:var(--muted);font-size:9px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.footer a{color:var(--blue);text-decoration:none}.hidden{display:none!important}.warningline{background:#fff6e9;border:1px solid #f1e0c3;color:#805b2b;border-radius:11px;padding:11px 13px;font-size:10px;line-height:1.5;margin:12px 19px}.errorline{background:var(--redbg);border:1px solid #efd6d6;color:var(--red);border-radius:10px;padding:11px 13px;font-size:10px;margin:12px 19px;line-height:1.5}
-    @media(max-width:620px){.hero{padding:39px 0 22px}.inputrow{flex-direction:column}.inputrow .btn{width:100%}.import{padding:16px}.notice{margin:12px 16px 16px}.summary{align-items:flex-start;flex-direction:column}.tabs{padding-left:12px;padding-right:12px}.list{padding-left:12px;padding-right:12px}.track{grid-template-columns:27px minmax(0,1fr);gap:9px}.status{grid-column:2;justify-self:start}.match{grid-column:2}.num{width:25px;height:25px}.tag{font-size:9px}}
-    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+  :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#f2f4fa;background:#0b0e14;font-synthesis:none;text-rendering:optimizeLegibility;--ink:#f2f4fa;--muted:#929caf;--line:#263144;--paper:#131925;--blue:#8b7bff;--blue2:#282442;--green:#55c98b;--greenbg:#142b25;--red:#ff8585;--redbg:#321c25;--amber:#f3bd71;--amberbg:#302719;--shadow:0 22px 65px rgba(0,0,0,.24)}
+  *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 75% -12%,rgba(93,79,190,.23),transparent 38%),radial-gradient(ellipse at 0% 40%,rgba(35,91,117,.10),transparent 38%),#0b0e14;color:var(--ink)}button,input{font:inherit}button,a{-webkit-tap-highlight-color:transparent}a{color:inherit}.shell{width:min(980px,calc(100% - 34px));margin:0 auto}
+  .top{height:76px;border-bottom:1px solid rgba(146,156,175,.13);display:flex;align-items:center;background:rgba(11,14,20,.78);backdrop-filter:blur(16px);position:sticky;top:0;z-index:5}.topinner{display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:12px;text-decoration:none}.mark{width:39px;height:39px;border-radius:12px;background:linear-gradient(145deg,#8b7bff,#4a63be);box-shadow:0 7px 22px rgba(116,102,226,.28);display:grid;place-items:center;color:#fff;font-size:17px;font-weight:900}.brand b{font-size:14px;letter-spacing:.13em;font-weight:850}.brand small{display:block;color:#828da2;font-size:9px;font-weight:650;letter-spacing:.16em;margin-top:3px}.tag{border:1px solid #293346;background:#121925;border-radius:30px;padding:7px 11px;color:#aab4c8;font-size:9px;font-weight:800;letter-spacing:.06em}
+  .hero{padding:61px 0 29px;max-width:760px}.kicker{color:#a397ff;font-size:9px;font-weight:900;letter-spacing:.2em;text-transform:uppercase}.hero h1{font-size:clamp(35px,6vw,61px);letter-spacing:-.065em;line-height:1.04;margin:13px 0 14px;font-weight:850}.hero h1 span{background:linear-gradient(100deg,#a79cff,#73b8ff);background-clip:text;-webkit-background-clip:text;color:transparent}.hero p{margin:0;color:#9aa5b8;font-size:13px;max-width:650px;line-height:1.8}
+  .panel{border:1px solid var(--line);border-radius:19px;background:linear-gradient(150deg,rgba(23,31,45,.98),rgba(17,23,34,.98));box-shadow:var(--shadow);overflow:hidden}.import{padding:24px}.fieldlabel{display:block;font-size:9px;font-weight:850;letter-spacing:.13em;color:#aab5c9;margin-bottom:10px}.inputrow{display:flex;gap:9px}.urlinput{min-width:0;flex:1;padding:14px 15px;border:1px solid #303b50;border-radius:11px;background:#0d131e;color:#f5f6fb;font-size:12px;outline:none;transition:border .16s,box-shadow .16s}.urlinput::placeholder{color:#647087}.urlinput:focus{border-color:#8879ff;box-shadow:0 0 0 3px #8b7bff20}.btn{border:1px solid transparent;border-radius:10px;padding:12px 16px;font-size:11px;font-weight:850;cursor:pointer;transition:transform .15s,background .15s,border .15s;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}.btn:hover:not(:disabled){transform:translateY(-1px)}.btn:disabled{opacity:.42;cursor:not-allowed;transform:none}.primary{background:linear-gradient(110deg,#7465ea,#527be4);color:#fff;box-shadow:0 7px 20px rgba(91,100,214,.18)}.primary:hover:not(:disabled){filter:brightness(1.09)}.secondary{background:#24213b;border-color:#39345f;color:#c4bcff}.subtle{background:#192231;border-color:#2b374b;color:#b9c3d5}.tiny{padding:8px 11px;font-size:9px}.helper{margin-top:10px;color:#7f8ba0;font-size:10px;line-height:1.6}.connectrow{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin-top:15px}.connectstate{font-size:9px;color:#8692a7;line-height:1.5}.notice{margin:0 24px 23px;padding:12px 14px;background:#292316;border:1px solid #514027;border-radius:10px;color:#d9bd8f;font-size:9px;line-height:1.65}.notice strong{color:#ffe0a6}
+  .workspace{margin-top:23px;display:none}.summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 20px;border-bottom:1px solid var(--line)}.summarytitle{font-size:12px;font-weight:850;letter-spacing:-.01em}.summarymeta{color:#8e9bb0;font-size:9px;margin-top:4px}.counts{display:flex;gap:7px;flex-wrap:wrap}.count{border-radius:30px;padding:7px 10px;font-size:9px;font-weight:850;background:#202a3a;color:#c2ccdd;border:1px solid #2a3548}.count.good{background:#142b25;color:#75dba5;border-color:#284838}.count.miss{background:#321c25;color:#ff9b9b;border-color:#55303b}.count.pending{background:#302719;color:#f3c783;border-color:#554328}
+  .progressarea{padding:14px 20px;border-bottom:1px solid var(--line)}.progresslabel{display:flex;justify-content:space-between;font-size:9px;color:#8e9bb0;margin-bottom:8px}.progress{height:6px;border-radius:20px;background:#252e3d;overflow:hidden}.bar{height:100%;width:0;background:linear-gradient(90deg,#8778ff,#63a8f4);border-radius:20px;transition:width .2s}
+  .tabs{display:flex;gap:7px;padding:14px 18px 0;flex-wrap:wrap}.tab{border:1px solid #2a3548;background:#111824;border-radius:8px;padding:8px 11px;font-size:9px;font-weight:850;color:#8794aa;cursor:pointer}.tab.active{background:#302c54;border-color:#544d8c;color:#d1caff}.list{padding:9px 19px 17px}.track{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid rgba(143,157,181,.10)}.track:last-child{border-bottom:0}.num{width:27px;height:27px;border-radius:8px;display:grid;place-items:center;background:#202a3a;color:#95a2b9;font-size:9px;font-weight:850}.trackname{font-size:10px;font-weight:850;overflow-wrap:anywhere;color:#f0f3f9}.artist{font-size:9px;color:#8692a7;margin-top:3px;overflow-wrap:anywhere}.status{font-size:8px;font-weight:850;border-radius:30px;padding:6px 9px;white-space:nowrap;letter-spacing:.02em}.status.found{background:#142b25;color:#75dba5}.status.missing{background:#321c25;color:#ff9b9b}.status.pending{background:#302719;color:#f3c783}.match{grid-column:2/4;margin-top:-3px;background:#101722;border:1px solid #283448;border-radius:10px;padding:11px}.matchtop{display:flex;justify-content:space-between;gap:8px;align-items:start}.matchtitle{font-size:9px;font-weight:850;color:#e3e8f2}.matchmeta{font-size:8px;color:#8794a9;margin-top:4px}.license{font-size:8px;color:#98a6bb;margin-top:8px;line-height:1.6}.license a{color:#a99eff;font-weight:850}.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+  .empty{padding:31px 16px;text-align:center;color:#8692a7;font-size:10px}.empty b{display:block;color:#e9edf5;font-size:12px;margin-bottom:5px}.panelbottom{padding:13px 19px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.smallnote{color:#7f8ba0;font-size:8px;line-height:1.6;max-width:580px}.footer{padding:26px 0 42px;color:#69758a;font-size:8px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.footer a{color:#a99eff;text-decoration:none}.hidden{display:none!important}.warningline{background:#292316;border:1px solid #514027;color:#e5c28c;border-radius:10px;padding:11px 13px;font-size:9px;line-height:1.55;margin:12px 19px}.errorline{background:#321c25;border:1px solid #55303b;color:#ffaaaa;border-radius:10px;padding:11px 13px;font-size:9px;margin:12px 19px;line-height:1.55}
+  .ziparea{margin:15px 19px 5px;padding:15px;border:1px solid #39345f;background:linear-gradient(115deg,#201d38,#172337);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}.zipcopy{flex:1;min-width:180px}.ziparea b{font-size:10px}.ziparea p{font-size:8px;color:#9da8be;margin:4px 0 0;line-height:1.5}.zipprogress{height:5px;background:#34334c;border-radius:10px;margin-top:9px;overflow:hidden}.zipprogress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#a294ff,#6ab8fa);transition:width .2s}.zipstatus{font-size:8px;color:#c5c6e7;margin-top:6px}
+  @media(max-width:640px){.hero{padding:43px 0 23px}.inputrow{flex-direction:column}.inputrow .btn{width:100%}.import{padding:17px}.notice{margin:0 17px 17px}.summary{align-items:flex-start;flex-direction:column}.tabs{padding-left:12px;padding-right:12px}.list{padding-left:12px;padding-right:12px}.track{grid-template-columns:26px minmax(0,1fr);gap:9px}.status{grid-column:2;justify-self:start}.match{grid-column:2}.num{width:25px;height:25px}.tag{font-size:8px}.ziparea{margin:12px 12px 5px}.ziparea>.btn{width:100%}}
+  @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
   </style>
 </head>
 <body>
@@ -25,9 +30,9 @@
   </header>
   <main class="shell">
     <section class="hero">
-      <div class="kicker">Une playlist, une recherche</div>
+      <div class="kicker">PLAYLIST → ARCHIVE ZIP</div>
       <h1>Retrouve les morceaux<br><span>disponibles en MP3.</span></h1>
-      <p>Colle le lien d'une playlist Spotify. Le site importe les titres accessibles, cherche des enregistrements MP3 proposés sous licences ouvertes et te montre clairement ceux pour lesquels aucune source adaptée n'a été trouvée.</p>
+      <p>Colle le lien d’une playlist Spotify. Le site recherche des correspondances MP3 autorisées, puis prépare une seule archive ZIP avec les fichiers que les hébergeurs laissent récupérer.</p>
     </section>
 
     <section class="panel" aria-labelledby="importHeading">
@@ -50,19 +55,23 @@
     <section class="panel workspace" id="resultsPanel" aria-live="polite">
       <div class="summary">
         <div><div class="summarytitle" id="playlistTitle">Résultats de la playlist</div><div class="summarymeta" id="playlistMeta">Recherche en cours…</div></div>
-        <div class="counts"><span class="count" id="totalCount">0 titres</span><span class="count good" id="foundCount">0 MP3 trouvés</span><span class="count miss" id="missingCount">0 sans résultat</span><span class="count pending" id="pendingCount">0 non vérifiés</span></div>
+        <div class="counts"><span class="count" id="totalCount">0 titres</span><span class="count good" id="foundCount">0 correspondances</span><span class="count miss" id="missingCount">0 non téléchargeables</span><span class="count pending" id="pendingCount">0 non vérifiés</span></div>
       </div>
       <div class="progressarea">
         <div class="progresslabel"><span id="progressText">Préparation de la recherche…</span><span id="progressPercent">0 %</span></div>
         <div class="progress"><div class="bar" id="progressBar"></div></div>
       </div>
+      <div class="ziparea" id="zipArea">
+        <div class="zipcopy"><b>Préparer le téléchargement groupé</b><p id="zipDescription">Les fichiers trouvés seront vérifiés puis regroupés dans un ZIP. Les hébergeurs qui bloquent l'accès seront signalés comme non téléchargeables.</p><div class="zipprogress"><span id="zipBar"></span></div><div class="zipstatus" id="zipStatus">En attente des résultats de recherche.</div></div>
+        <button class="btn primary" id="downloadZip" type="button" disabled>↓ Télécharger le ZIP</button>
+      </div>
       <div class="tabs" role="tablist" aria-label="Résultats">
-        <button class="tab active" id="foundTab" type="button" role="tab" aria-selected="true">MP3 trouvés</button>
-        <button class="tab" id="missingTab" type="button" role="tab" aria-selected="false">Non trouvés</button><button class="tab" id="pendingTab" type="button" role="tab" aria-selected="false">Non vérifiés</button>
+        <button class="tab active" id="foundTab" type="button" role="tab" aria-selected="true">Correspondances</button>
+        <button class="tab" id="missingTab" type="button" role="tab" aria-selected="false">Non téléchargeables</button><button class="tab" id="pendingTab" type="button" role="tab" aria-selected="false">Non vérifiés</button>
       </div>
       <div class="list" id="trackList"><div class="empty"><b>En attente</b>Colle un lien de playlist pour commencer.</div></div>
       <div class="panelbottom">
-        <span class="smallnote">Openverse référence des fichiers tiers et ne certifie pas lui-même les licences. Vérifie chaque source avant utilisation.</span>
+        <span class="smallnote">Les fichiers proposés viennent de catalogues tiers. Les licences et l’accès direct aux fichiers doivent être vérifiés avant de les inclure dans le ZIP.</span>
         <button class="btn subtle tiny hidden" id="exportMissing" type="button">Exporter les titres restants</button>
       </div>
       <div class="warningline hidden" id="catalogWarning"></div>
@@ -77,7 +86,7 @@
     const $=id=>document.getElementById(id);
     const LICENSES=new Set(["cc0","pdm","by","by-sa","by-nd","by-nc","by-nc-sa","by-nc-nd"]);
     const LICENSE_LABELS={cc0:"CC0",pdm:"Domaine public",by:"CC BY","by-sa":"CC BY-SA","by-nd":"CC BY-ND","by-nc":"CC BY-NC","by-nc-sa":"CC BY-NC-SA","by-nc-nd":"CC BY-NC-ND"};
-    let playlistTracks=[],foundItems=[],missingItems=[],pendingItems=[],activeTab="found",isSearching=false;
+    let playlistTracks=[],foundItems=[],missingItems=[],pendingItems=[],downloadFailedItems=[],zipSuccessItems=[],activeTab="found",isSearching=false,isZipping=false;
 
     function spotifyClientId(){return String(window.SPOTIFY_CLIENT_ID||"").trim()}
     function redirectUri(){return window.location.origin+window.location.pathname}
@@ -133,11 +142,13 @@
     }
     function showError(message){$("importError").textContent=message;$("importError").classList.remove("hidden")}
     function updateSummary(){
-      $("totalCount").textContent=playlistTracks.length+" titre(s)";
-      $("foundCount").textContent=foundItems.length+" MP3 trouvés";
-      $("missingCount").textContent=missingItems.length+" sans résultat";
+      $("totalCount").textContent=playlistTracks.length+" titres";
+      $("foundCount").textContent=foundItems.length+" correspondances";
+      $("missingCount").textContent=(missingItems.length+downloadFailedItems.length)+" non téléchargeables";
       $("pendingCount").textContent=pendingItems.length+" non vérifiés";
-      $("exportMissing").classList.toggle("hidden",missingItems.length+pendingItems.length===0);
+      $("exportMissing").classList.toggle("hidden",missingItems.length+downloadFailedItems.length+pendingItems.length===0);
+      $("downloadZip").disabled=isZipping||foundItems.length===0;
+      $("downloadZip").textContent=isZipping?"Préparation du ZIP…":"↓ Télécharger le ZIP ("+foundItems.length+")";
     }
     function safeHttps(value){try{const u=new URL(value);return u.protocol==="https:"?u.href:""}catch{return""}}
     function normal(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim()}
@@ -169,64 +180,135 @@
       const pct=total?Math.round(done/total*100):0;$("progressBar").style.width=pct+"%";$("progressPercent").textContent=pct+" %";$("progressText").textContent=label||("Recherche "+done+" / "+total);
     }
     async function searchPlaylistAudio(){
-      foundItems=[];missingItems=[];pendingItems=[];updateSummary();
+      foundItems=[];missingItems=[];pendingItems=[];downloadFailedItems=[];zipSuccessItems=[];updateSummary();
       $("catalogWarning").classList.add("hidden");$("catalogWarning").textContent="";
-      const total=playlistTracks.length,limit=Math.min(total,150);
-      let aborted=false;
+      const total=playlistTracks.length,limit=Math.min(total,150);let interrupted=false;
       for(let i=0;i<limit;i++){
         const track=playlistTracks[i];
         try{
           const candidate=await searchOpenverse(track);
-          if(candidate)foundItems.push({track,candidate});else missingItems.push(track);
+          if(candidate)foundItems.push({track,candidate,downloadedInZip:false});else missingItems.push(track);
         }catch(error){
-          aborted=true;
+          interrupted=true;
           for(let j=i;j<total;j++)pendingItems.push({...playlistTracks[j],reason:error.message});
-          $("catalogWarning").textContent=error.message+" Les titres restants sont classés « Non vérifiés » : aucune conclusion n’est tirée sur leur disponibilité.";
-          $("catalogWarning").classList.remove("hidden");
-          break;
+          $("catalogWarning").textContent=error.message+" Les titres restants sont classés « Non vérifiés ».";
+          $("catalogWarning").classList.remove("hidden");break;
         }
         updateSummary();renderList();updateProgress(i+1,total,"Recherche des sources audio autorisées");
-        if(i<limit-1)await new Promise(resolve=>setTimeout(resolve,3200));
+        if(i<limit-1)await new Promise(resolve=>setTimeout(resolve,2500));
       }
-      if(total>limit&&!aborted){
-        for(let j=limit;j<total;j++)pendingItems.push({...playlistTracks[j],reason:"Au-delà de la limite de 150 recherches de cette session."});
-        $("catalogWarning").textContent="La recherche automatique est limitée à 150 titres par session pour respecter les limites du catalogue gratuit. Les autres titres restent non vérifiés.";
+      if(total>limit&&!interrupted){
+        for(let j=limit;j<total;j++)pendingItems.push({...playlistTracks[j],reason:"Limite de recherches par session atteinte."});
+        $("catalogWarning").textContent="La recherche est limitée à 150 titres par session pour respecter les limites du catalogue gratuit. Les autres titres restent non vérifiés.";
         $("catalogWarning").classList.remove("hidden");
       }
       isSearching=false;$("startImport").disabled=false;$("startImport").textContent="Analyser la playlist";
       updateProgress(foundItems.length+missingItems.length+pendingItems.length,total,"Recherche terminée");
-      $("playlistMeta").textContent=foundItems.length+missingItems.length+" titre(s) recherchés ; "+pendingItems.length+" non vérifié(s). Vérifie les licences et les correspondances.";
+      $("playlistMeta").textContent=foundItems.length+" correspondance(s), "+missingItems.length+" sans résultat et "+pendingItems.length+" non vérifié(s).";
+      $("zipStatus").textContent=foundItems.length?"Prêt à vérifier les fichiers et créer l'archive ZIP.":"Aucun fichier candidat à regrouper.";
       updateSummary();renderList();
     }
     function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
     function renderList(){
-      const list=$("trackList"),items=activeTab==="found"?foundItems:(activeTab==="missing"?missingItems:pendingItems);
-      $("foundTab").classList.toggle("active",activeTab==="found");
-      $("missingTab").classList.toggle("active",activeTab==="missing");
-      $("pendingTab").classList.toggle("active",activeTab==="pending");
-      $("foundTab").setAttribute("aria-selected",String(activeTab==="found"));
-      $("missingTab").setAttribute("aria-selected",String(activeTab==="missing"));
-      $("pendingTab").setAttribute("aria-selected",String(activeTab==="pending"));
-      if(!items.length){
-        const label=activeTab==="found"?"Aucun MP3 trouvé pour le moment":(activeTab==="missing"?"Aucun titre sans correspondance":"Aucun titre non vérifié");
-        list.innerHTML='<div class="empty"><b>'+label+'</b>Les résultats apparaîtront ici après la recherche.</div>';
-        return;
-      }
+      const list=$("trackList"),items=activeTab==="found"?foundItems:(activeTab==="missing"?missingItems.concat(downloadFailedItems):pendingItems);
+      $("foundTab").classList.toggle("active",activeTab==="found");$("missingTab").classList.toggle("active",activeTab==="missing");$("pendingTab").classList.toggle("active",activeTab==="pending");
+      $("foundTab").setAttribute("aria-selected",String(activeTab==="found"));$("missingTab").setAttribute("aria-selected",String(activeTab==="missing"));$("pendingTab").setAttribute("aria-selected",String(activeTab==="pending"));
+      if(!items.length){const label=activeTab==="found"?"Aucune correspondance pour le moment":(activeTab==="missing"?"Aucun morceau non téléchargeable":"Aucun titre non vérifié");list.innerHTML='<div class="empty"><b>'+label+'</b>Les résultats apparaîtront ici après la recherche.</div>';return}
       list.innerHTML=items.map((entry,i)=>{
         if(activeTab!=="found"){
-          const t=entry,pending=activeTab==="pending";
-          return '<article class="track"><span class="num">'+(i+1)+'</span><div><div class="trackname">'+escapeHtml(t.title)+'</div><div class="artist">'+escapeHtml(t.artist||"Artiste non renseigné")+'</div>'+(t.reason?'<div class="artist">'+escapeHtml(t.reason)+'</div>':'')+'</div><span class="status '+(pending?"pending":"missing")+'">'+(pending?"Non vérifié":"Aucun MP3 trouvé")+'</span></article>';
+          const t=entry.track||entry,isFailed=!!entry.track;
+          const status=activeTab==="pending"?"Non vérifié":(isFailed?"Téléchargement bloqué":"Aucun MP3 trouvé");
+          return '<article class="track"><span class="num">'+(i+1)+'</span><div><div class="trackname">'+escapeHtml(t.title)+'</div><div class="artist">'+escapeHtml(t.artist||"Artiste non renseigné")+'</div>'+(entry.reason?'<div class="artist">'+escapeHtml(entry.reason)+'</div>':'')+'</div><span class="status '+(activeTab==="pending"?"pending":"missing")+'">'+status+'</span></article>';
         }
-        const t=entry.track,c=entry.candidate,origin=safeHttps(c.foreign_landing_url),file=safeHttps(c.url),lic=String(c.license||"").toLowerCase(),licenseUrl=safeHttps(c.license_url);
-        return '<article class="track"><span class="num">'+(i+1)+'</span><div><div class="trackname">'+escapeHtml(t.title)+'</div><div class="artist">'+escapeHtml(t.artist||"Artiste non renseigné")+'</div></div><span class="status found">Source MP3 candidate</span><div class="match"><div class="matchtop"><div><div class="matchtitle">'+escapeHtml(c.title||"Fichier audio")+'</div><div class="matchmeta">'+escapeHtml(c.creator||"Créateur non renseigné")+' · '+escapeHtml(c.provider||c.source||"Source externe")+'</div></div></div><div class="license">Licence annoncée : '+escapeHtml(LICENSE_LABELS[lic]||lic)+(licenseUrl?' · <a href="'+escapeHtml(licenseUrl)+'" target="_blank" rel="noopener noreferrer">conditions</a>':'')+'<br>Vérifie la page d’origine avant d’utiliser ce fichier. Une correspondance de titre ne garantit pas qu’il s’agit du même enregistrement.</div><div class="actions">'+(file?'<a class="btn primary tiny" href="'+escapeHtml(file)+'" target="_blank" rel="noopener noreferrer">Ouvrir le MP3 ↗</a>':'')+(origin?'<a class="btn subtle tiny" href="'+escapeHtml(origin)+'" target="_blank" rel="noopener noreferrer">Vérifier la source ↗</a>':'')+'</div></div></article>';
+        const t=entry.track,c=entry.candidate,origin=safeHttps(c.foreign_landing_url),lic=String(c.license||"").toLowerCase(),licenseUrl=safeHttps(c.license_url);
+        return '<article class="track"><span class="num">'+(i+1)+'</span><div><div class="trackname">'+escapeHtml(t.title)+'</div><div class="artist">'+escapeHtml(t.artist||"Artiste non renseigné")+'</div></div><span class="status found">'+(entry.downloadedInZip?"Inclus dans le ZIP":"Correspondance possible")+'</span><div class="match"><div class="matchtop"><div><div class="matchtitle">'+escapeHtml(c.title||"Fichier audio")+'</div><div class="matchmeta">'+escapeHtml(c.creator||"Créateur non renseigné")+' · '+escapeHtml(c.provider||c.source||"Source externe")+'</div></div></div><div class="license">Licence annoncée : '+escapeHtml(LICENSE_LABELS[lic]||lic)+(licenseUrl?' · <a href="'+escapeHtml(licenseUrl)+'" target="_blank" rel="noopener noreferrer">conditions</a>':'')+'<br>Une correspondance de titre ne garantit pas qu’il s’agit du même enregistrement. Vérifie la page d’origine.</div>'+(origin?'<div class="actions"><a class="btn subtle tiny" href="'+escapeHtml(origin)+'" target="_blank" rel="noopener noreferrer">Vérifier la source ↗</a></div>':'')+'</div></article>';
       }).join("");
     }
+
+    const CRC_TABLE=(()=>{const table=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);table[n]=c>>>0}return table})();
+    function crc32(bytes){let crc=0xffffffff;for(let i=0;i<bytes.length;i++)crc=CRC_TABLE[(crc^bytes[i])&255]^(crc>>>8);return (crc^0xffffffff)>>>0}
+    function write16(view,offset,value){view.setUint16(offset,value,true)}
+    function write32(view,offset,value){view.setUint32(offset,value>>>0,true)}
+    function dosDateTime(){const d=new Date();return {time:(d.getHours()<<11)|(d.getMinutes()<<5)|(Math.floor(d.getSeconds()/2)),date:((Math.max(1980,d.getFullYear())-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate()}}
+    function makeZip(files){
+      const localParts=[],centralParts=[],dt=dosDateTime();let offset=0,centralSize=0;
+      for(const file of files){
+        const nameBytes=new TextEncoder().encode(file.name),data=file.bytes,crc=crc32(data);
+        if(nameBytes.length>65535)throw new Error("Nom de fichier trop long.");
+        const local=new Uint8Array(30+nameBytes.length+data.length),lv=new DataView(local.buffer);
+        write32(lv,0,0x04034b50);write16(lv,4,20);write16(lv,6,0x0800);write16(lv,8,0);write16(lv,10,dt.time);write16(lv,12,dt.date);write32(lv,14,crc);write32(lv,18,data.length);write32(lv,22,data.length);write16(lv,26,nameBytes.length);write16(lv,28,0);
+        local.set(nameBytes,30);local.set(data,30+nameBytes.length);localParts.push(local);
+        const central=new Uint8Array(46+nameBytes.length),cv=new DataView(central.buffer);
+        write32(cv,0,0x02014b50);write16(cv,4,20);write16(cv,6,20);write16(cv,8,0x0800);write16(cv,10,0);write16(cv,12,dt.time);write16(cv,14,dt.date);write32(cv,16,crc);write32(cv,20,data.length);write32(cv,24,data.length);write16(cv,28,nameBytes.length);write16(cv,30,0);write16(cv,32,0);write16(cv,34,0);write16(cv,36,0);write32(cv,38,0);write32(cv,42,offset);
+        central.set(nameBytes,46);centralParts.push(central);centralSize+=central.length;offset+=local.length;
+      }
+      const end=new Uint8Array(22),ev=new DataView(end.buffer);
+      write32(ev,0,0x06054b50);write16(ev,4,0);write16(ev,6,0);write16(ev,8,files.length);write16(ev,10,files.length);write32(ev,12,centralSize);write32(ev,16,offset);write16(ev,20,0);
+      return new Blob([...localParts,...centralParts,end],{type:"application/zip"});
+    }
+    function safeFilePart(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9 _.-]+/g,"").trim().replace(/\s+/g," ").slice(0,80)||"morceau"}
+    function mp3LooksValid(bytes,contentType){
+      if(contentType.startsWith("audio/")||contentType==="application/octet-stream")return true;
+      if(bytes.length<4)return false;
+      if(bytes[0]===0x49&&bytes[1]===0x44&&bytes[2]===0x33)return true;
+      for(let i=0;i<Math.min(bytes.length-1,4096);i++)if(bytes[i]===0xff&&(bytes[i+1]&0xe0)===0xe0)return true;
+      return false;
+    }
+    async function fetchCandidate(candidate){
+      const url=safeHttps(candidate.url);if(!url)throw new Error("URL de fichier non sécurisée.");
+      const response=await fetch(url,{method:"GET",mode:"cors",credentials:"omit",redirect:"follow",cache:"no-store"});
+      if(!response.ok)throw new Error("L'hébergeur a répondu HTTP "+response.status+".");
+      if(!safeHttps(response.url||url))throw new Error("La source a redirigé vers une adresse non sécurisée.");
+      const type=String(response.headers.get("content-type")||"").split(";")[0].toLowerCase();
+      if(type==="text/html"||type==="application/json")throw new Error("La source renvoie une page web, pas un MP3 direct.");
+      const blob=await response.blob();if(!blob.size)throw new Error("Fichier vide.");
+      if(blob.size>35*1024*1024)throw new Error("Fichier trop volumineux (limite 35 Mo par titre).");
+      const bytes=new Uint8Array(await blob.arrayBuffer());if(!mp3LooksValid(bytes,type))throw new Error("Le fichier reçu ne ressemble pas à un MP3.");
+      return bytes;
+    }
+    async function downloadZip(){
+      if(isZipping||!foundItems.length)return;
+      isZipping=true;downloadFailedItems=[];zipSuccessItems=[];updateSummary();$("catalogWarning").classList.add("hidden");
+      $("zipBar").style.width="0%";$("zipStatus").textContent="Téléchargement et vérification des fichiers…";
+      $("zipDescription").textContent="Si un hébergeur bloque l'accès du navigateur (CORS), son titre sera listé comme non téléchargeable.";
+      const archiveFiles=[],attributions=[];let totalBytes=0;
+      for(let i=0;i<foundItems.length;i++){
+        const entry=foundItems[i];$("zipStatus").textContent="Fichier "+(i+1)+" / "+foundItems.length+" : "+entry.track.title;
+        try{
+          const bytes=await fetchCandidate(entry.candidate);
+          if(totalBytes+bytes.byteLength>150*1024*1024)throw new Error("Limite de 150 Mo pour l'archive atteinte.");
+          const base=safeFilePart((entry.track.artist?entry.track.artist+" - ":"")+entry.track.title);
+          let filename=base+".mp3",suffix=2;while(archiveFiles.some(x=>x.name===filename)){filename=base+" ("+suffix+++").mp3"}
+          archiveFiles.push({name:filename,bytes});totalBytes+=bytes.byteLength;zipSuccessItems.push(entry);entry.downloadedInZip=true;
+          const c=entry.candidate,lic=String(c.license||"").toLowerCase();
+          attributions.push("Titre : "+entry.track.title+"\nArtiste : "+(entry.track.artist||"Non renseigné")+"\nFichier : "+filename+"\nCréateur indiqué : "+(c.creator||"Non renseigné")+"\nLicence indiquée : "+(LICENSE_LABELS[lic]||lic)+"\nPage d'origine : "+(c.foreign_landing_url||"Non fournie")+"\nLicence : "+(c.license_url||"Non fournie")+"\nFichier source : "+c.url);
+        }catch(error){downloadFailedItems.push({track:entry.track,reason:error.message})}
+        $("zipBar").style.width=Math.round((i+1)/foundItems.length*100)+"%";updateSummary();renderList();
+        if(i<foundItems.length-1)await new Promise(resolve=>setTimeout(resolve,150));
+      }
+      if(archiveFiles.length){
+        attributions.unshift("TRACKLIST — INFORMATIONS DE LICENCE ET ATTRIBUTION","Vérifie les licences et les conditions sur les pages d'origine avant de réutiliser ces fichiers.","Les informations de licence proviennent des métadonnées des sites référencés par Openverse et ne constituent pas une garantie juridique.","");
+        archiveFiles.push({name:"ATTRIBUTIONS.txt",bytes:new TextEncoder().encode(attributions.join("\n\n"))});
+        try{
+          const zip=makeZip(archiveFiles),url=URL.createObjectURL(zip),a=document.createElement("a");
+          a.href=url;a.download="tracklist-musiques-ouvertes.zip";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+          $("zipStatus").textContent=zipSuccessItems.length+" MP3 dans le ZIP · "+downloadFailedItems.length+" échec(s) · "+(totalBytes/1024/1024).toFixed(1)+" Mo.";
+          $("zipDescription").textContent="Archive créée avec un fichier ATTRIBUTIONS.txt contenant les crédits, sources et licences indiquées.";
+        }catch(error){$("zipStatus").textContent="Impossible de créer l'archive : "+error.message}
+      }else{
+        $("zipStatus").textContent="Aucun fichier n'a pu être récupéré pour le ZIP. Consulte « Non téléchargeables ».";
+        $("zipDescription").textContent="Les sources trouvées ont bloqué l'accès direct ou n'ont pas fourni de MP3 récupérable.";
+      }
+      if(downloadFailedItems.length){$("catalogWarning").textContent=downloadFailedItems.length+" fichier(s) n'ont pas pu être ajoutés au ZIP. Consulte l'onglet « Non téléchargeables ».";$("catalogWarning").classList.remove("hidden")}
+      isZipping=false;updateSummary();renderList();
+    }
+
     async function importPlaylist(id){
       if(isSearching)return;isSearching=true;
       $("importError").classList.add("hidden");$("catalogWarning").classList.add("hidden");$("resultsPanel").style.display="block";$("resultsPanel").scrollIntoView({behavior:"smooth",block:"start"});
       $("startImport").disabled=true;$("startImport").textContent="Importation…";
       $("playlistTitle").textContent="Playlist Spotify";$("playlistMeta").textContent="Récupération des titres…";
-      updateProgress(0,0,"Connexion à Spotify");playlistTracks=[];foundItems=[];missingItems=[];pendingItems=[];updateSummary();renderList();
+      updateProgress(0,0,"Connexion à Spotify");playlistTracks=[];foundItems=[];missingItems=[];pendingItems=[];downloadFailedItems=[];zipSuccessItems=[];updateSummary();renderList();
       try{
         let token=await accessToken();if(!token){$("startImport").disabled=false;$("startImport").textContent="Analyser la playlist";isSearching=false;sessionStorage.setItem("tl_pending",id);await connectSpotify();return}
         let next="https://api.spotify.com/v1/playlists/"+encodeURIComponent(id)+"/items?limit=100&offset=0",pages=0,name="";
@@ -261,8 +343,9 @@
     $("foundTab").addEventListener("click",()=>{activeTab="found";renderList()});
     $("missingTab").addEventListener("click",()=>{activeTab="missing";renderList()});
     $("pendingTab").addEventListener("click",()=>{activeTab="pending";renderList()});
+    $("downloadZip").addEventListener("click",downloadZip);
     $("exportMissing").addEventListener("click",()=>{
-      const lines=["Titres sans source MP3 trouvée",...missingItems.map(t=>(t.artist?t.artist+" - ":"")+t.title),"","Titres non vérifiés",...pendingItems.map(t=>(t.artist?t.artist+" - ":"")+t.title+(t.reason?" — "+t.reason:""))];
+      const lines=["Titres sans source MP3 trouvée",...missingItems.map(t=>(t.artist?t.artist+" - ":"")+t.title),"","Fichiers dont le téléchargement ZIP a échoué",...downloadFailedItems.map(t=>(t.track.artist?t.track.artist+" - ":"")+t.track.title+" — "+t.reason),"","Titres non vérifiés",...pendingItems.map(t=>(t.artist?t.artist+" - ":"")+t.title+(t.reason?" — "+t.reason:""))];
       const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
       a.href=url;a.download="titres-non-trouves.txt";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);
     });

@@ -1,31 +1,25 @@
-# Mise en route
+# Configuration et utilisation de TRACKLIST
 
-## Ce que fait le site
+## Vue d'ensemble
 
-Tracklist importe les métadonnées accessibles d'une playlist Spotify et cherche des fichiers MP3 dans Openverse. Il ne récupère pas l'audio Spotify. Le résultat est séparé entre « MP3 trouvés » (correspondances candidates à vérifier) et « Non trouvés ».
+Le site est une application statique publiée depuis GitHub/Netlify. Il n'utilise aucune Netlify Function, aucun serveur séparé et aucun Client Secret.
 
 ## Spotify
 
-Le flux Authorization Code with PKCE fonctionne dans le navigateur sans Client Secret. Le propriétaire de l'application doit cependant respecter les conditions du niveau Spotify Personal : compte Premium, usage non commercial et maximum de cinq utilisateurs ajoutés, en plus du propriétaire. Une application destinée au public nécessite un accès Business accordé par Spotify à une entreprise enregistrée et vérifiée.
+Le site utilise Authorization Code with PKCE dans le navigateur pour lire les métadonnées accessibles d'une playlist publique. Le Client ID est à renseigner dans spotify-config.js. Ne place jamais de Client Secret dans le dépôt.
 
-Si tu n'as pas Premium, ne paie pas pour ce projet. L'import Spotify restera inactif tant que tu ne disposes pas d'une application développeur autorisée. Le site indique cette limite au lieu de prétendre que l'import fonctionne.
+Les applications Spotify Personal exigent Premium pour leur propriétaire et sont limitées au propriétaire et à cinq autres utilisateurs autorisés. Si tu ne remplis pas les conditions, ne paie pas uniquement pour ce projet. L'import Spotify restera inactif tant qu'une application développeur autorisée n'est pas disponible.
 
-## Client ID et Redirect URI
+## Recherche et archive ZIP
 
-1. Spotify Developer Dashboard : crée ou ouvre ton application.
-2. Ajoute l'URL de ton site Netlify, par exemple https://spotify-downloader-mp3.netlify.app/, comme Redirect URI exacte.
-3. Mets le Client ID dans spotify-config.js.
-4. N'ajoute jamais le Client Secret dans le dépôt.
-5. Déploie le commit sur Netlify.
+Openverse est interrogé par titre et artiste avec un filtre MP3 et une liste de licences ouvertes. Les correspondances restent des candidates : vérifie la licence, le créateur et la page d'origine.
 
-Aucun scope privé n'est demandé. Le jeton est utilisé pour les informations publiques uniquement.
+Le bouton « Télécharger le ZIP » récupère les URLs de fichiers depuis le navigateur. Les sites tiers doivent autoriser les requêtes CORS pour que cela fonctionne. Si un hébergeur bloque l'accès, son fichier sera affiché dans « Non téléchargeables ». Le site ne contourne pas ces restrictions.
 
-## Sources audio
-
-Openverse effectue une recherche par titre et artiste, filtrée sur MP3 et les licences ouvertes courantes. Les résultats restent des correspondances candidates : vérifie la licence et la page d'origine. Le bouton « Ouvrir le MP3 » ouvre le fichier chez l'hébergeur ; selon le navigateur et le serveur, il peut s'ouvrir dans un lecteur au lieu d'être enregistré automatiquement.
-
-Openverse ne certifie pas l'exactitude des licences. Ne considère jamais une étiquette de licence comme une garantie juridique sans consulter la source. L'API publique applique des limites de requêtes ; le site espace les demandes et s'arrête lorsqu'une limite est atteinte.
+L'archive contient les MP3 récupérés et un fichier ATTRIBUTIONS.txt. Limites actuelles : 35 Mo par fichier, 150 Mo par ZIP et 150 recherches de morceaux par session. Les recherches qui dépassent les limites du catalogue sont indiquées « Non vérifiées ».
 
 ## Netlify gratuit
 
-Le site n'utilise aucune Netlify Function. Il est publié depuis le fichier index.html à la racine. Reste sur Free : ne souscris pas à un plan payant et n'achète pas de crédits. Si le quota gratuit est atteint, attends son renouvellement ; ne dépense rien pour ce projet.
+Le site n'utilise aucune Netlify Function. Reste sur l'offre Free : ne souscris pas à un plan payant et n'achète pas de crédits. Si le quota gratuit est atteint, attends son renouvellement ; ne dépense rien pour ce projet.
+
+Dans Netlify, garde main, une commande de build vide et Publish directory « . ».
