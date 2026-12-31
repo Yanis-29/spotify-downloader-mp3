@@ -1,42 +1,39 @@
-# TRACKLIST — Playlist Audio
+# TRACKLIST — Import de playlists
 
-Application web statique qui lit les métadonnées accessibles d'une playlist Spotify, recherche des fichiers MP3 répertoriés sous licences ouvertes et prépare une archive ZIP des fichiers que le navigateur peut effectivement récupérer.
+Site web statique avec une petite fonction Netlify pour lire les métadonnées publiques des playlists Spotify, puis rechercher des fichiers audio répertoriés sous licences ouvertes.
 
-## Fonctionnement
+## Utilisation
 
-1. Colle un lien de playlist Spotify publique.
-2. Autorise l'application avec le flux Authorization Code with PKCE.
-3. Le site importe les titres, artistes et liens Spotify accessibles par l'API.
-4. Le site recherche chaque piste dans le catalogue audio Openverse en filtrant les formats MP3 et les licences ouvertes connues.
-5. Les correspondances candidates, les titres sans correspondance et les recherches non vérifiées sont séparés.
-6. Clique sur « Télécharger le ZIP » pour récupérer les fichiers candidats accessibles. Un fichier ATTRIBUTIONS.txt est ajouté à l'archive.
-7. Les fichiers qui échouent (CORS, lien bloqué, fichier trop volumineux ou réponse qui n'est pas un MP3) apparaissent dans « Non téléchargeables ».
+1. Colle le lien d’une playlist Spotify publique et clique sur **Importer la playlist**.
+2. Si l’aperçu public ne renvoie pas tous les titres, colle une liste de morceaux dans la seconde zone. Le format conseillé est **Artiste — Titre**, une ligne par morceau. Les tableaux copiés depuis Spotify avec des colonnes séparées par des tabulations sont aussi acceptés.
+3. TRACKLIST recherche des correspondances dans le catalogue audio Openverse.
+4. Les résultats sont séparés entre correspondances possibles, titres sans résultat, téléchargements bloqués et titres non vérifiés.
+5. Le bouton ZIP regroupe les fichiers tiers effectivement accessibles et ajoute un fichier `ATTRIBUTIONS.txt`.
+
+## Import Spotify sans Client ID
+
+Le site n'utilise plus OAuth, Client ID ni Client Secret. La fonction `netlify/functions/spotify-playlist.mjs` utilise le paquet open source [spotify-url-info](https://github.com/microlinkhq/spotify-url-info) pour lire les métadonnées exposées par l'aperçu public Spotify.
+
+Cela fonctionne uniquement avec les playlists publiques et peut renvoyer une liste partielle (l'aperçu Spotify peut être limité). Si la liste est tronquée ou inaccessible, le champ de collage permet de continuer sans identifiant. Comme cette méthode s'appuie sur le format de la page publique Spotify, une modification côté Spotify peut casser l'import automatique.
 
 ## Limites importantes
 
-- Le site ne télécharge pas les flux audio Spotify et ne contourne pas les protections Spotify.
-- Les fichiers du ZIP proviennent de tiers répertoriés par Openverse. Une correspondance textuelle ne garantit pas qu'il s'agit du même enregistrement que dans la playlist.
-- Openverse ne garantit pas l'exactitude des licences fournies par les sources. Vérifie la licence et les conditions sur le site d'origine avant toute utilisation.
-- Un hébergeur peut bloquer les téléchargements directs depuis le navigateur par CORS. Dans ce cas, le fichier est listé comme non téléchargeable et n'est pas ajouté au ZIP.
-- Le ZIP est limité à 35 Mo par MP3 et 150 Mo par archive pour éviter une consommation mémoire excessive dans le navigateur.
-- La recherche est limitée à 150 titres par session et espacée pour respecter les limites du catalogue gratuit. Les titres non traités sont marqués « Non vérifiés », pas « indisponibles ».
-- Les applications Spotify Personal exigent Premium pour leur propriétaire et sont limitées au propriétaire ainsi qu'à cinq autres utilisateurs autorisés. Pour une intégration ouverte à tous, Spotify demande un accès Business accordé aux entreprises admissibles.
-- Le code OAuth PKCE ne contient aucun Client Secret. Les jetons restent dans la session du navigateur.
+- Le site ne télécharge pas les flux audio protégés de Spotify et ne contourne pas leurs protections.
+- Les fichiers audio recherchés proviennent de catalogues tiers et non de Spotify. Une correspondance textuelle ne garantit pas qu'il s'agit du même enregistrement ou de la même interprétation.
+- Les licences Openverse sont issues des métadonnées des sources. Vérifie la licence et les conditions sur la page d'origine avant de réutiliser un fichier.
+- Certains hébergeurs bloquent le téléchargement direct depuis le navigateur (CORS). Ces fichiers sont affichés comme non téléchargeables ; le site ne contourne pas ce blocage.
+- Limites du ZIP : 35 Mo par fichier et 150 Mo par archive.
+- La recherche Openverse est limitée à 150 titres par session et utilise trois requêtes parallèles pour réduire l'attente. En cas de limitation du catalogue, le reste est classé « Non vérifié ».
 
-## Configuration Spotify
+## Déploiement gratuit
 
-1. Crée une application dans le Spotify Developer Dashboard si tu remplis les conditions d'accès.
-2. Ajoute la Redirect URI exacte du site Netlify dans les réglages de l'application.
-3. Copie son Client ID dans spotify-config.js.
-4. Redéploie le site.
-5. Connecte-toi à Spotify, puis importe une playlist publique.
+Le dépôt contient `netlify.toml`, `package.json` et la fonction Netlify. Connecte le dépôt GitHub à Netlify et conserve l'offre **Free**. Le plan Free possède un plafond strict de crédits : les fonctions, requêtes et déploiements de production consomment des crédits, mais l'offre Free n'active pas de recharge payante automatique. Ne passe pas à une offre payante et n'active pas d'option d'achat de crédits.
 
-Ne renseigne jamais un Client Secret dans GitHub. Si les conditions Spotify Personal ne sont pas réunies, n'achète pas Premium uniquement pour ce projet : garde le site en attente ou utilise un jeu de données dont tu détiens les droits.
+## Projets open source consultés
 
-## Hébergement gratuit
-
-Le site est statique : aucune Netlify Function, aucun build et aucun serveur séparé ne sont requis. Dans Netlify, utilise la branche main, une commande de build vide et le dossier de publication « . ». Reste sur l'offre Free et n'active aucun paiement ou recharge.
+- [spotify-url-info](https://github.com/microlinkhq/spotify-url-info) — métadonnées Spotify obtenues à partir de liens publics sans clé API.
+- [playlist-exporter](https://github.com/ARGRA-cpu/playlist-exporter) — exemple d'import par copier-coller de titres, sans compte ni serveur.
 
 ## Licence
 
-Le code est distribué sous MIT. Les fichiers audio référencés par Openverse conservent leurs propres licences : la licence MIT du code ne s'applique pas à ces enregistrements.
+Le code du site est distribué sous MIT. Les fichiers audio tiers conservent leurs licences propres ; la licence du code ne s'applique pas à ces enregistrements.
