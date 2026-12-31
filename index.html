@@ -209,7 +209,7 @@
       }
       if(used>=180){
         const error=new Error("La limite quotidienne locale de recherche Openverse est atteinte.");
-        error.rateLimited=true;error.dailyBudget=true;throw error;
+        error.rateLimited=true;error.dailyBudget=true;openversePausedGlobal=true;throw error;
       }
       const wait=Math.max(0,3200-(Date.now()-lastOpenverseRequestAt));
       if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
@@ -217,7 +217,7 @@
         const currentUsed=Number(localStorage.getItem("tl_openverse_count")||0);
         if(currentUsed>=180){
           const error=new Error("La limite quotidienne locale de recherche Openverse est atteinte.");
-          error.rateLimited=true;error.dailyBudget=true;throw error;
+          error.rateLimited=true;error.dailyBudget=true;openversePausedGlobal=true;throw error;
         }
         localStorage.setItem("tl_openverse_count",String(currentUsed+1));
         localStorage.setItem("tl_openverse_day",today);
@@ -235,7 +235,7 @@
       const response=await fetch("https://api.openverse.org/v1/audio/?"+params.toString(),{headers:{Accept:"application/json"}});
       if(response.status===429){
         const error=new Error("Openverse a limité temporairement les recherches (429).");
-        error.rateLimited=true;throw error;
+        error.rateLimited=true;openversePausedGlobal=true;throw error;
       }
       if(!response.ok)throw new Error("Catalogue Openverse indisponible ("+response.status+").");
       const data=await response.json();
