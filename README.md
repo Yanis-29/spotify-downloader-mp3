@@ -21,7 +21,7 @@ Projet indépendant, non affilié à Spotify.
 
 ## Important : Spotify et les droits d'auteur
 
-Cette application **ne télécharge pas de fichiers audio depuis Spotify** et ne récupère pas automatiquement les pistes Spotify à partir d'une URL. Un lien de playlist ne donne pas, à lui seul, accès aux fichiers MP3. Le site ne demande aucune connexion Spotify et ne contourne pas les protections d'accès.
+Cette application **ne télécharge pas de fichiers audio depuis Spotify**. L'import automatique des métadonnées de playlist est prévu pour une prochaine étape. Pour cette fonction, la playlist devra être publique afin que l'application puisse lire les éléments rendus accessibles par Spotify. Il faudra également un backend pour conserver le Client Secret Spotify en sécurité : il ne doit jamais être placé dans le code JavaScript public du navigateur. Cette lecture des métadonnées ne donne pas accès aux fichiers audio MP3. Le site ne demande pas à l'utilisateur de connecter son compte personnel et ne contourne pas les protections d'accès.
 
 Tu peux importer une liste de titres obtenue légalement, puis rechercher des enregistrements correspondants dans le catalogue de musique ouverte d'Openverse. Les résultats peuvent être des versions différentes (reprises, interprétations, extraits ou enregistrements historiques), et ne correspondent pas nécessairement à l'enregistrement de la playlist.
 
