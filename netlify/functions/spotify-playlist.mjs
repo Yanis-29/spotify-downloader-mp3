@@ -72,7 +72,8 @@ export default async function handler(request) {
     return json({
       name: typeof details.preview?.title === "string" ? details.preview.title : "Playlist Spotify",
       tracks,
-      limited: true,
+      limited: tracks.length >= 100,
+      count: tracks.length,
       source: "Métadonnées publiques de l’aperçu Spotify"
     });
   } catch {
