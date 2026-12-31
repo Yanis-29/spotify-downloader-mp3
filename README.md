@@ -5,7 +5,7 @@ Site web statique avec une petite fonction Netlify pour lire les métadonnées p
 ## Utilisation
 
 1. Colle le lien d’une playlist Spotify publique et clique sur **Importer la playlist**.
-2. Si l’aperçu public ne renvoie pas tous les titres, colle une liste de morceaux dans la seconde zone. Le format conseillé est **Artiste — Titre**, une ligne par morceau. Les tableaux copiés depuis Spotify avec des colonnes séparées par des tabulations sont aussi acceptés.
+2. Si l’aperçu public ne renvoie pas tous les titres, colle une liste de morceaux dans la seconde zone. Le format conseillé est **Titre — Artiste**, une ligne par morceau. Les tableaux copiés depuis Spotify avec des colonnes séparées par des tabulations sont aussi acceptés.
 3. TRACKLIST recherche des correspondances dans le catalogue audio Openverse.
 4. Les résultats sont séparés entre correspondances possibles, titres sans résultat, téléchargements bloqués et titres non vérifiés.
 5. Le bouton ZIP regroupe les fichiers tiers effectivement accessibles et ajoute un fichier `ATTRIBUTIONS.txt`.
