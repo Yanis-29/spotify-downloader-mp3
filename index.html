@@ -550,7 +550,7 @@
     async function checkCatalogs(){
       const button=$("checkCatalogs"),status=$("catalogHealthStatus");
       button.disabled=true;button.textContent="Test en cours…";
-      status.textContent="Interrogation d’Openverse, ccMixter et Internet Archive…";
+      status.textContent="Interrogation d’Openverse, Jamendo, ccMixter et Internet Archive…";
       status.dataset.state="";
       try{
         const response=await fetch("/.netlify/functions/catalog-health",{headers:{Accept:"application/json"},cache:"no-store"});
