@@ -80,6 +80,8 @@ test("la recherche gère un catalogue en erreur sans ReferenceError alternate", 
     document,
     localStorage,
     fetch,
+    URL: globalThis.URL,
+    URLSearchParams: globalThis.URLSearchParams,
     setTimeout: callback => {
       callback();
       return 0;
