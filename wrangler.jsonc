@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "spotify-downloader-mp3",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-12-31",
+  "compatibility_flags": ["nodejs_compat"],
+  "build": { "command": "npm run build" },
+  "assets": { "directory": "./dist", "binding": "ASSETS" },
+  "workers_dev": true,
+  "preview_urls": true,
+  "observability": { "enabled": true }
+}

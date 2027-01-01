@@ -85,6 +85,9 @@ async function fetchJson(url, timeoutMs = 7000) {
   return response.json();
 }
 
+// Chaque catalogue renvoie { candidates, complete }.
+// complete = false signifie qu'au moins une requête a échoué : un morceau sans
+// résultat doit alors rester « Non vérifié », jamais « introuvable ».
 async function searchCcmixter(track) {
   const queries = [
     [track.title, track.artist].filter(Boolean).join(" ").trim(),
@@ -93,6 +96,7 @@ async function searchCcmixter(track) {
 
   const all = [];
   const seen = new Set();
+  let complete = true;
 
   for (const query of queries) {
     const url = "https://ccmixter.org/api/query?" + new URLSearchParams({
@@ -100,8 +104,17 @@ async function searchCcmixter(track) {
       f: "json",
       search: query
     });
-    const rows = await fetchJson(url);
-    if (!Array.isArray(rows)) continue;
+    let rows;
+    try {
+      rows = await fetchJson(url);
+    } catch {
+      complete = false;
+      continue;
+    }
+    if (!Array.isArray(rows)) {
+      complete = false;
+      continue;
+    }
 
     for (const row of rows) {
       const licenseUrl = row.license_url || "";
@@ -134,7 +147,7 @@ async function searchCcmixter(track) {
       });
     }
   }
-  return all;
+  return { candidates: all, complete };
 }
 
 async function searchInternetArchive(track) {
@@ -146,6 +159,7 @@ async function searchInternetArchive(track) {
   const musicFilter = "mediatype:(audio) AND collection:(audio_music OR netlabels) AND licenseurl:(*http*)";
   const docs = [];
   const seen = new Set();
+  let complete = true;
 
   for (const query of queries) {
     const terms = safeWords(query);
@@ -155,21 +169,23 @@ async function searchInternetArchive(track) {
     for (const field of ["identifier", "title", "creator", "licenseurl", "format", "mediatype", "description"]) {
       params.append("fl[]", field);
     }
-    const data = await fetchJson("https://archive.org/advancedsearch.php?" + params.toString());
-    const rows = Array.isArray(data.response?.docs) ? data.response.docs : [];
+    let rows;
+    try {
+      const data = await fetchJson("https://archive.org/advancedsearch.php?" + params.toString());
+      rows = data.response?.docs;
+    } catch {
+      complete = false;
+      continue;
+    }
+    if (!Array.isArray(rows)) {
+      complete = false;
+      continue;
+    }
     for (const doc of rows) {
       if (!doc?.identifier || doc.mediatype !== "audio" || seen.has(doc.identifier)) continue;
       seen.add(doc.identifier);
       docs.push(doc);
     }
-    const best = docs
-      .map(doc => ({ doc, license: licenseCode(doc.licenseurl) }))
-      .filter(item => ALLOWED_LICENSES.has(item.license))
-      .sort((a, b) => {
-        const aScore = similarity(track.title, a.doc.title) * 0.82 + similarity(track.artist, a.doc.creator) * 0.18;
-        const bScore = similarity(track.title, b.doc.title) * 0.82 + similarity(track.artist, b.doc.creator) * 0.18;
-        return bScore - aScore;
-      });
   }
 
   const eligible = docs
@@ -211,11 +227,12 @@ async function searchInternetArchive(track) {
         };
       });
     } catch {
+      complete = false;
       return [];
     }
   }));
 
-  return items.flat();
+  return { candidates: items.flat(), complete };
 }
 
 export default async function handler(request) {
@@ -246,13 +263,11 @@ export default async function handler(request) {
       searchInternetArchive(track)
     ]);
     const candidates = [
-      ...(ccmixter.status === "fulfilled" ? ccmixter.value : []),
-      ...(archive.status === "fulfilled" ? archive.value : [])
+      ...(ccmixter.status === "fulfilled" ? ccmixter.value.candidates : []),
+      ...(archive.status === "fulfilled" ? archive.value.candidates : [])
     ];
-    const providers = {
-      ccmixter: ccmixter.status === "fulfilled" ? "ok" : "indisponible",
-      internetArchive: archive.status === "fulfilled" ? "ok" : "indisponible"
-    };
+    const state = result => result.status === "fulfilled" && result.value.complete ? "ok" : "indisponible";
+    const providers = { ccmixter: state(ccmixter), internetArchive: state(archive) };
     return { track, candidates, providers };
   }));
 

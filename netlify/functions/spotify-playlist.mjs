@@ -1,8 +1,6 @@
-import { createRequire } from "node:module";
+import createSpotifyUrlInfo from "spotify-url-info";
 
-const require = createRequire(import.meta.url);
-const createSpotifyUrlInfo = require("spotify-url-info");
-const spotifyInfo = createSpotifyUrlInfo(fetch);
+const spotifyInfo = createSpotifyUrlInfo((url, options) => fetch(url, options));
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {

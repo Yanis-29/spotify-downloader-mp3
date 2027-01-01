@@ -9,3 +9,11 @@ Thumbs.db
 .env.*
 *.log
 *.tmp
+
+# Dépendances et builds
+node_modules/
+dist/
+
+# Cloudflare
+.wrangler/
+.dev.vars*

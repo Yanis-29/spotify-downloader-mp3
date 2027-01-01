@@ -250,8 +250,8 @@
       });
       if(!response.ok){
         const status=response.status;
-        const error=new Error(status===402||status===403||status===404||status===503
-          ?"Le service de recherche secondaire est indisponible (HTTP "+status+"). Netlify peut être en pause faute de crédits : les résultats Openverse restent disponibles, mais les autres catalogues ne peuvent pas être interrogés."
+        const error=new Error(status===402||status===403||status===404||status===429||status===503
+          ?"Le service de recherche secondaire est indisponible (HTTP "+status+"). Le quota gratuit de l’hébergeur est peut-être épuisé : les résultats Openverse restent disponibles, mais les autres catalogues ne peuvent pas être interrogés."
           :"Les catalogues complémentaires sont indisponibles (HTTP "+status+").");
         error.httpStatus=status;
         throw error;
