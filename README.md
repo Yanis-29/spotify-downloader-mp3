@@ -1,5 +1,12 @@
 # TRACKLIST
 
+> **STATUT : ABANDONNÉ — 2 janvier 2027**
+>
+> Ce projet est arrêté et n'est plus maintenu. **La version en ligne ne fonctionne plus** : le Worker Cloudflare a été supprimé et le site hébergé n'est plus disponible. Le dépôt est conservé publiquement comme archive du travail réalisé. Le code présent ici n'est pas garanti fonctionnel et aucun correctif, mise à jour ou support n'est prévu.
+>
+> Voir [ABANDONED.md](ABANDONED.md) pour l'historique de l'abandon.
+
+
 [![CI](https://github.com/Yanis-29/spotify-downloader-mp3/actions/workflows/ci.yml/badge.svg)](https://github.com/Yanis-29/spotify-downloader-mp3/actions/workflows/ci.yml)
 
 Tracklist peut ouvrir un lien de playlist Spotify dans un nouvel onglet. L'utilisateur fournit ensuite les titres par copier-coller ou via un fichier CSV/TXT ; Tracklist recherche les MP3 proposés au téléchargement sous licences ouvertes, puis crée une archive ZIP avec les crédits.
@@ -29,7 +36,7 @@ index.html                         interface HTML/CSS/JavaScript
 netlify/functions/audio-search.mjs recherche ccMixter, Internet Archive, Jamendo
 netlify/functions/catalog-health.mjs diagnostic des sources
 netlify/functions/spotify-playlist.mjs endpoint historique désactivé (HTTP 410)
-src/worker.mjs                     routes Cloudflare Worker
+src/worker.mjs                     code historique du Worker Cloudflare (déploiement supprimé)
 scripts/build.mjs                  copie le site dans dist/
 tests/                              tests Worker et interface
 wrangler.jsonc                     configuration Cloudflare Workers
@@ -49,7 +56,9 @@ npm run check
 npm run dev
 ```
 
-## Configuration facultative
+## Configuration facultative historique
+
+La configuration ci-dessous est conservée à titre d'archive. Le projet est abandonné et aucun déploiement Cloudflare n'est actif.
 
 Pour activer Jamendo, crée une application API en lecture seule sur le portail développeur Jamendo, puis configure le secret du Worker :
 
