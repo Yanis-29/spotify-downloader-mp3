@@ -15,6 +15,6 @@ const routes = new Map([
 export default {
   async fetch(request, env) {
     const handler = routes.get(new URL(request.url).pathname);
-    return handler ? handler(request) : env.ASSETS.fetch(request);
+    return handler ? handler(request, env) : env.ASSETS.fetch(request);
   }
 };

@@ -36,8 +36,19 @@ async function probe(url, validate) {
   }
 }
 
-export default async function handler(request) {
+export default async function handler(request, env = {}) {
   if (request.method !== "GET") return json({ error: "Méthode non autorisée." }, 405);
+
+  const jamendoClientId = String(env?.JAMENDO_CLIENT_ID || "").trim();
+  const jamendoUrl = new URL("https://api.jamendo.com/v3.0/tracks/");
+  if (jamendoClientId) {
+    jamendoUrl.search = new URLSearchParams({
+      client_id: jamendoClientId,
+      format: "json",
+      limit: "1",
+      search: "music"
+    }).toString();
+  }
 
   const checks = await Promise.all([
     probe(
@@ -55,7 +66,10 @@ export default async function handler(request) {
     probe(
       "https://archive.org/advancedsearch.php?q=mediatype:audio%20AND%20licenseurl:(*http*)&fl[]=identifier&rows=1&output=json",
       data => Array.isArray(data?.response?.docs)
-    )
+    ),
+    jamendoClientId
+      ? probe(jamendoUrl.toString(), data => Number(data?.headers?.code) === 0 && Array.isArray(data?.results))
+      : Promise.resolve({ status: "non_configuré" })
   ]);
 
   return json({
@@ -67,7 +81,8 @@ export default async function handler(request) {
         info: checks[1],
         files: checks[2]
       },
-      internetArchive: checks[3]
+      internetArchive: checks[3],
+      jamendo: checks[4]
     }
   });
 }

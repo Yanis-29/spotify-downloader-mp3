@@ -107,10 +107,10 @@
           </div>
         </div>
       </div>
-      <div class="notice"><strong>À savoir :</strong> le site ne télécharge pas l’audio protégé de Spotify. Il cherche dans Openverse, ccMixter et Internet Archive, uniquement les fichiers associés à des licences ouvertes reconnues. Une correspondance de titre peut être une reprise : vérifie toujours la source et sa licence.</div>
+      <div class="notice"><strong>À savoir :</strong> le site ne télécharge pas l’audio protégé de Spotify. Il cherche dans Openverse, Jamendo, ccMixter et Internet Archive, uniquement les fichiers associés à des licences ouvertes reconnues. Une correspondance de titre peut être une reprise : vérifie toujours la source et sa licence.</div>
       <div class="connectrow catalogtools">
         <button class="btn subtle tiny" id="checkCatalogs" type="button">Tester les catalogues</button>
-        <span class="connectstate" id="catalogHealthStatus" aria-live="polite">Vérifie si les trois sources répondent avant de lancer une recherche.</span>
+        <span class="connectstate" id="catalogHealthStatus" aria-live="polite">Vérifie si les quatre sources répondent avant de lancer une recherche.</span>
       </div>
     </section>
 
@@ -133,7 +133,7 @@
       </div>
       <div class="list" id="trackList"><div class="empty"><b>En attente</b>Colle un lien de playlist pour commencer.</div></div>
       <div class="panelbottom">
-        <span class="smallnote">Les fichiers proposés viennent d’Openverse, ccMixter ou Internet Archive. Les licences et l’accès direct aux fichiers doivent être vérifiés avant de les inclure dans le ZIP.</span>
+        <span class="smallnote">Les fichiers proposés viennent d’Openverse, Jamendo, ccMixter ou Internet Archive. Les licences et l’accès direct aux fichiers doivent être vérifiés avant de les inclure dans le ZIP.</span>
         <button class="btn subtle tiny hidden" id="exportMissing" type="button">Exporter les titres restants</button>
       </div>
       <div class="warningline hidden" id="catalogWarning"></div>
@@ -296,12 +296,16 @@
             $("catalogWarning").classList.remove("hidden");
           }
         }
+        if(alternateResults.some(item=>item?.providers?.jamendo==="non_configuré")){
+          $("catalogWarning").textContent="Jamendo n’est pas encore configuré. Ajoute JAMENDO_CLIENT_ID dans les secrets du Worker Cloudflare pour activer ce catalogue ; les autres sources restent disponibles.";
+          $("catalogWarning").classList.remove("hidden");
+        }
         let altIndex=0;
         for(const result of outcomes){
           done++;
-          let candidate=result.candidate,providerState=null;
+          let candidate=result.candidate,providerState=null,alternate=null;
           if(!candidate){
-            const alternate=alternateResults[altIndex++]||null;
+            alternate=alternateResults[altIndex++]||null;
             const extraCandidates=Array.isArray(alternate?.candidates)?alternate.candidates:[];
             candidate=findCandidate(result.track,extraCandidates);
             providerState=alternate?.providers||null;
@@ -310,10 +314,10 @@
             foundItems.push({track:result.track,candidate,downloadedInZip:false});
           }else{
             const hasProviderFailure=batchAlternateFailed||!!result.openverseError||
-              !providerState||providerState.ccmixter!=="ok"||providerState.internetArchive!=="ok";
+              !providerState||Object.values(providerState).some(status=>status==="indisponible");
             if(hasProviderFailure){
               const failedSources=Object.entries(providerState||{})
-                .filter(([,status])=>status!=="ok")
+                .filter(([,status])=>status==="indisponible")
                 .map(([name])=>name);
               const sourceErrors=Object.entries(alternate?.providerErrors||{})
                 .flatMap(([name,errors])=>(Array.isArray(errors)?errors:[]).map(message=>name+" : "+message));
@@ -546,20 +550,20 @@
     async function checkCatalogs(){
       const button=$("checkCatalogs"),status=$("catalogHealthStatus");
       button.disabled=true;button.textContent="Test en cours…";
-      status.textContent="Interrogation d’Openverse, ccMixter et Internet Archive…";
+      status.textContent="Interrogation d’Openverse, Jamendo, ccMixter et Internet Archive…";
       status.dataset.state="";
       try{
         const response=await fetch("/.netlify/functions/catalog-health",{headers:{Accept:"application/json"},cache:"no-store"});
         if(!response.ok)throw new Error("Diagnostic indisponible (HTTP "+response.status+").");
         const data=await response.json(),catalogs=data.catalogs||{};
-        const labels={openverse:"Openverse",ccmixter:"ccMixter",internetArchive:"Internet Archive"};
+        const labels={openverse:"Openverse",jamendo:"Jamendo",ccmixter:"ccMixter",internetArchive:"Internet Archive"};
         const rows=Object.entries(labels).map(([key,label])=>{
           const item=catalogs[key]||{};
-          return label+" : "+(item.status==="ok"?"OK":(item.status==="réponse_invalide"?"réponse invalide":("indisponible"+(item.httpStatus?" (HTTP "+item.httpStatus+")":""))));
+          return label+" : "+(item.status==="ok"?"OK":(item.status==="non_configuré"?"non configuré (identifiant requis)":(item.status==="réponse_invalide"?"réponse invalide":("indisponible"+(item.httpStatus?" (HTTP "+item.httpStatus+")":"")))));
         });
-        const good=Object.values(catalogs).length===3&&Object.values(catalogs).every(item=>item.status==="ok");
+        const good=Object.keys(labels).every(key=>["ok","non_configuré"].includes(catalogs[key]?.status));
         status.textContent=rows.join(" · ");
-        status.dataset.state=good?"ok":"warning";
+        status.dataset.state=good&&Object.values(catalogs).every(item=>item.status==="ok")?"ok":"warning";
       }catch(error){
         status.textContent=error.message||"Impossible de tester les catalogues.";
         status.dataset.state="warning";
