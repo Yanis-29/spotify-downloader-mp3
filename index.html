@@ -114,7 +114,7 @@
       <label class="fieldlabel" id="inputHeading" for="trackPaste">COLLE TA LISTE DE MORCEAUX</label>
       <textarea id="trackPaste" spellcheck="false" placeholder="One More Time — Daft Punk&#10;D.A.N.C.E. — Justice&#10;Midnight City — M83"></textarea>
       <div class="underrow">
-        <div class="hint">Une ligne par morceau : <strong>Titre — Artiste</strong>.<br>Les tableaux copiés et les fichiers CSV/TXT sont aussi acceptés.</div>
+        <div class="hint">Une ligne par morceau : <strong>Titre — Artiste</strong>.<br>Le lien Spotify seul ne suffit pas : colle les titres copiés ou importe un CSV/TXT.</div>
         <button class="btn primary" id="parsePasted" type="button">Rechercher les MP3 <span aria-hidden="true">→</span></button>
       </div>
       <div class="underrow">
@@ -407,7 +407,7 @@
     }
     function safeFilePart(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9 _.-]+/g,"").trim().replace(/\s+/g," ").slice(0,80)||"morceau"}
     function mp3LooksValid(bytes,contentType){
-      if(contentType.startsWith("audio/")||contentType==="application/octet-stream")return true;
+      if(["audio/mpeg","audio/mp3","audio/x-mp3"].includes(contentType))return true;
       if(bytes.length<4)return false;
       if(bytes[0]===0x49&&bytes[1]===0x44&&bytes[2]===0x33)return true;
       for(let i=0;i<Math.min(bytes.length-1,4096);i++)if(bytes[i]===0xff&&(bytes[i+1]&0xe0)===0xe0)return true;
