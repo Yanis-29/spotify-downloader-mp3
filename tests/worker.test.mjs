@@ -178,7 +178,13 @@ test("spotify-playlist lit les titres de l'aperçu public", async () => {
     coverArt: { sources: [{ url: "https://exemple.test/a.jpg", width: 300 }] },
     trackList: [{ uri: "spotify:track:abc", title: "Un titre", subtitle: "Une artiste", isPlayable: false }]
   };
-  const data = JSON.stringify({ props: { pageProps: { state: { data: { entity } } } });
+  const data = JSON.stringify({
+    props: {
+      pageProps: {
+        state: { data: { entity } }
+      }
+    }
+  });
   globalThis.fetch = async () => new Response(
     `<html><head></head><body><script id="__NEXT_DATA__" type="application/json">${data}</script></body></html>`
   );
