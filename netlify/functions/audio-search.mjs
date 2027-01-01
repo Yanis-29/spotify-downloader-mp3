@@ -3,7 +3,7 @@ const ALLOWED_LICENSES = new Set([
   "by-nc", "by-nc-sa", "by-nc-nd"
 ]);
 
-const MAX_TRACKS_PER_REQUEST = 5;
+const MAX_TRACKS_PER_REQUEST = 3;
 const MAX_FILE_CANDIDATES = 6;
 const FETCH_TIMEOUT_MS = 12000;
 
@@ -127,70 +127,133 @@ function ccmixterDownloadUrl(file) {
   return toHttps(file?.download_url || file?.file_download_url || file?.url || "");
 }
 
-// ccHost's default data view is not guaranteed to include file metadata.
-// Explicitly request dataview=files so rows contain the file URLs and formats
-// needed by the downloader.
+// The ccMixter Query API separates upload metadata (info) from file
+// metadata (files). Fetch both views: the files view alone does not reliably
+// contain the title, artist, and license fields needed for safe matching.
+const MAX_CCMIXTER_UPLOADS = 4;
+
+function extractCcmixterFiles(payload) {
+  const rows = extractCcmixterRows(payload);
+  if (!rows) return null;
+  const files = [];
+  for (const row of rows) {
+    if (row && Array.isArray(row.files)) files.push(...row.files);
+    else if (row && (row.download_url || row.file_url || row.file_download_url)) files.push(row);
+  }
+  return files;
+}
+
 async function searchCcmixter(track) {
   const queries = [
-    [track.title, track.artist].filter(Boolean).join(" ").trim(),
-    track.title
+    track.title,
+    [track.title, track.artist].filter(Boolean).join(" ").trim()
   ].filter((query, index, list) => query && list.indexOf(query) === index);
 
-  const all = [];
-  const seen = new Set();
+  const uploads = new Map();
   const errors = [];
   let complete = true;
 
+  // First collect upload metadata, including the original license declaration.
   for (const query of queries) {
     const params = new URLSearchParams({
       f: "json",
-      dataview: "files",
+      dataview: "info",
       limit: "30",
       search: query,
       search_type: "any"
     });
-    let rows;
     try {
       const payload = await fetchJson("https://ccmixter.org/api/query?" + params.toString());
-      rows = extractCcmixterRows(payload);
-      if (!rows) throw new Error("Format JSON ccMixter inattendu");
+      const rows = extractCcmixterRows(payload);
+      if (!rows) throw new Error("Format JSON ccMixter (info) inattendu");
+
+      for (const row of rows) {
+        const uploadId = String(row?.upload_id || row?.id || "");
+        if (!uploadId) continue;
+
+        const title = String(row.file_name || row.upload_name || row.title || "");
+        const creator = String(row.user_real_name || row.user_name || row.creator || "");
+        const licenseUrl = row.license_url || row.licenseurl || "";
+        const license = licenseCode(licenseUrl);
+        if (!ALLOWED_LICENSES.has(license)) continue;
+
+        const titleScore = similarity(track.title, title);
+        const artistScore = track.artist ? similarity(track.artist, creator) : 0;
+        if (titleScore < 0.45) continue;
+        const score = titleScore * 0.78 + artistScore * 0.22;
+        const previous = uploads.get(uploadId);
+        if (!previous || score > previous.score) {
+          uploads.set(uploadId, {
+            uploadId,
+            title,
+            creator,
+            user: String(row.user_name || row.username || ""),
+            landing: toHttps(row.file_page_url),
+            license,
+            licenseUrl: toHttps(licenseUrl),
+            score
+          });
+        }
+      }
     } catch (error) {
       complete = false;
-      errors.push(publicError(error));
-      continue;
-    }
-
-    for (const row of rows) {
-      const licenseUrl = row?.license_url || row?.licenseurl || "";
-      const license = licenseCode(licenseUrl);
-      if (!ALLOWED_LICENSES.has(license)) continue;
-
-      const files = Array.isArray(row.files) ? row.files : [];
-      const file = files.find(item => isMp3File(item) && ccmixterDownloadUrl(item));
-      if (!file) continue;
-
-      const url = ccmixterDownloadUrl(file);
-      const uploadId = String(row.upload_id || row.id || "");
-      const user = String(row.user_name || row.username || "");
-      const landing = toHttps(row.file_page_url) ||
-        (uploadId && user ? "https://ccmixter.org/files/" + encodeURIComponent(user) + "/" + encodeURIComponent(uploadId) : "");
-      if (!url || !landing || seen.has(url)) continue;
-
-      seen.add(url);
-      all.push({
-        title: String(row.upload_name || row.title || ""),
-        creator: String(row.user_real_name || row.user_name || row.creator || ""),
-        url,
-        foreign_landing_url: landing,
-        license,
-        license_url: toHttps(licenseUrl),
-        provider: "ccMixter",
-        source: "ccMixter",
-        size: Number(file.file_rawsize || file.size || 0) || null
-      });
+      errors.push("Recherche info : " + publicError(error));
     }
   }
-  return { candidates: all, complete, errors };
+
+  const rankedUploads = [...uploads.values()]
+    .sort((a, b) => b.score - a.score)
+    .slice(0, MAX_CCMIXTER_UPLOADS);
+
+  // Then fetch the files view for each candidate upload ID. This is the
+  // documented ccMixter API flow used by existing open-source clients.
+  const fileResults = await Promise.all(rankedUploads.map(async upload => {
+    const params = new URLSearchParams({
+      f: "json",
+      dataview: "files",
+      ids: upload.uploadId
+    });
+    try {
+      const payload = await fetchJson("https://ccmixter.org/api/query?" + params.toString());
+      const files = extractCcmixterFiles(payload);
+      if (!files) throw new Error("Format JSON ccMixter (files) inattendu");
+
+      return files
+        .filter(file => isMp3File(file) && ccmixterDownloadUrl(file))
+        .map(file => {
+          const url = ccmixterDownloadUrl(file);
+          const landing = upload.landing ||
+            (upload.user
+              ? "https://ccmixter.org/files/" + encodeURIComponent(upload.user) + "/" + encodeURIComponent(upload.uploadId)
+              : "");
+          if (!landing) return null;
+          return {
+            title: upload.title,
+            creator: upload.creator,
+            url,
+            foreign_landing_url: landing,
+            license: upload.license,
+            license_url: upload.licenseUrl,
+            provider: "ccMixter",
+            source: "ccMixter",
+            size: Number(file.file_rawsize || file.filesize || file.size || 0) || null
+          };
+        })
+        .filter(Boolean);
+    } catch (error) {
+      complete = false;
+      errors.push("Fichiers " + upload.uploadId + " : " + publicError(error));
+      return [];
+    }
+  }));
+
+  const seen = new Set();
+  const candidates = fileResults.flat().filter(item => {
+    if (seen.has(item.url)) return false;
+    seen.add(item.url);
+    return true;
+  });
+  return { candidates, complete, errors };
 }
 
 async function searchInternetArchive(track) {
@@ -209,7 +272,7 @@ async function searchInternetArchive(track) {
   for (const query of queries) {
     const terms = safeWords(query);
     if (!terms.length) continue;
-    const q = "(" + terms.join(" ") + ") AND mediatype:audio AND licenseurl:http*";
+    const q = "(" + terms.join(" ") + ") AND mediatype:audio AND licenseurl:(*http*)";
     const params = new URLSearchParams({ q, rows: "50", output: "json" });
     for (const field of ["identifier", "title", "creator", "licenseurl", "format", "mediatype", "description"]) {
       params.append("fl[]", field);
