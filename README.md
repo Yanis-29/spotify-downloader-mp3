@@ -2,16 +2,16 @@
 
 [![CI](https://github.com/Yanis-29/spotify-downloader-mp3/actions/workflows/ci.yml/badge.svg)](https://github.com/Yanis-29/spotify-downloader-mp3/actions/workflows/ci.yml)
 
-Tracklist lit une liste de morceaux fournie par l'utilisateur, recherche des fichiers MP3 proposés au téléchargement sous licences ouvertes, puis crée une archive ZIP avec les crédits.
+Tracklist peut ouvrir un lien de playlist Spotify dans un nouvel onglet. L'utilisateur fournit ensuite les titres par copier-coller ou via un fichier CSV/TXT ; Tracklist recherche les MP3 proposés au téléchargement sous licences ouvertes, puis crée une archive ZIP avec les crédits.
 
 ## Utilisation
 
-1. Dans Spotify ou dans un autre lecteur, copie la liste de morceaux et colle-la dans Tracklist au format `Titre — Artiste`.
+1. Colle le lien Spotify dans le champ dédié et ouvre la playlist dans un nouvel onglet. Tracklist ne lit pas automatiquement les données Spotify.
 2. Tu peux aussi importer un fichier CSV ou TXT. Les tableaux avec colonnes Titre/Artiste sont acceptés.
 3. Lance la recherche. Les correspondances, absences et erreurs de catalogue sont séparées.
 4. Télécharge les fichiers trouvés dans une archive ZIP. Un fichier `ATTRIBUTIONS.txt` est ajouté avec les informations de source et de licence.
 
-L'import automatique d'une playlist par URL Spotify est désactivé : Tracklist ne collecte pas les données Spotify par scraping. Le contenu de la liste est fourni manuellement par l'utilisateur.
+Le champ de lien sert à ouvrir la playlist Spotify ; il ne lit pas son contenu. Pour alimenter Tracklist, copie les titres depuis la playlist et colle-les au format `Titre — Artiste`, ou importe un CSV/TXT. Tracklist n'utilise ni scraping, ni l'API Spotify.
 
 ## Sources audio
 
