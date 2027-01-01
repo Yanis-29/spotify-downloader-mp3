@@ -160,3 +160,21 @@ test("la vérification MP3 refuse un fichier WAV ou une réponse sans signature 
   assert.equal(vm.runInContext('mp3LooksValid(new Uint8Array([0x49,0x44,0x33,0]), "application/octet-stream")', context), true);
   assert.equal(vm.runInContext('mp3LooksValid(new Uint8Array([0,1,2,3]), "audio/wav")', context), false);
 });
+
+
+test("le lien Spotify est normalisé et seuls les liens de playlist sont acceptés", () => {
+  const context = parserContext();
+  vm.runInContext(script, context, { timeout: 1000 });
+  assert.equal(
+    vm.runInContext('normalizeSpotifyPlaylistUrl("https://open.spotify.com/playlist/3ASlRgfnLFMi0VWvlDqpxg?si=abc")', context),
+    "https://open.spotify.com/playlist/3ASlRgfnLFMi0VWvlDqpxg"
+  );
+  assert.equal(
+    vm.runInContext('normalizeSpotifyPlaylistUrl("https://example.com/playlist/3ASlRgfnLFMi0VWvlDqpxg")', context),
+    ""
+  );
+  assert.equal(
+    vm.runInContext('normalizeSpotifyPlaylistUrl("https://open.spotify.com/track/3ASlRgfnLFMi0VWvlDqpxg")', context),
+    ""
+  );
+});
