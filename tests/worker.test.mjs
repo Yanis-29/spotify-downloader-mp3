@@ -165,7 +165,7 @@ test("Internet Archive cherche tous les items audio sous licence ouverte, sans l
   };
   const result = await firstResult();
   assert.match(capturedQuery, /mediatype:audio/);
-  assert.match(capturedQuery, /licenseurl:http\*/);
+  assert.match(capturedQuery, /licenseurl:\(\*http\*\)/);
   assert.doesNotMatch(capturedQuery, /collection:/);
   assert.equal(result.providers.internetArchive, "ok");
 });
