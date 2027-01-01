@@ -160,3 +160,35 @@ test("la vérification MP3 refuse un fichier WAV ou une réponse sans signature 
   assert.equal(vm.runInContext('mp3LooksValid(new Uint8Array([0x49,0x44,0x33,0]), "application/octet-stream")', context), true);
   assert.equal(vm.runInContext('mp3LooksValid(new Uint8Array([0,1,2,3]), "audio/wav")', context), false);
 });
+
+
+test("l'identifiant d'une playlist Spotify est extrait sans accepter un autre domaine", () => {
+  const context = parserContext();
+  vm.runInContext(script, context, { timeout: 1000 });
+  assert.equal(
+    vm.runInContext('spotifyPlaylistId("https://open.spotify.com/playlist/3ASlRgfnLFMi0VWvlDqpxg?si=abc")', context),
+    "3ASlRgfnLFMi0VWvlDqpxg"
+  );
+  assert.equal(
+    vm.runInContext('spotifyPlaylistId("https://example.com/playlist/3ASlRgfnLFMi0VWvlDqpxg")', context),
+    ""
+  );
+  assert.equal(
+    vm.runInContext('spotifyPlaylistId("spotify:playlist:3ASlRgfnLFMi0VWvlDqpxg")', context),
+    "3ASlRgfnLFMi0VWvlDqpxg"
+  );
+});
+
+test("les morceaux renvoyés par Spotify sont transformés en titre, artistes et lien", () => {
+  const context = parserContext();
+  vm.runInContext(script, context, { timeout: 1000 });
+  const result = JSON.parse(vm.runInContext(
+    'JSON.stringify(spotifyItemsToTracks([{item:{type:"track",id:"abc123",name:"One More Time",artists:[{name:"Daft Punk"},{name:"Romanthony"}],external_urls:{spotify:"https://open.spotify.com/track/abc123"}}},{item:null},{item:{type:"episode",name:"Podcast"}}]))',
+    context, { timeout: 1000 }
+  ));
+  assert.deepEqual(result, [{
+    title: "One More Time",
+    artist: "Daft Punk, Romanthony",
+    spotifyUrl: "https://open.spotify.com/track/abc123"
+  }]);
+});
