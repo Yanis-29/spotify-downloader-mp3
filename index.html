@@ -604,10 +604,10 @@
         return;
       }
       $("spotifyPlaylistLink").value=url;
-      const opened=window.open(url,"_blank","noopener,noreferrer");
-      $("spotifyLinkStatus").textContent=opened===null
-        ?"Le navigateur a bloqué l’ouverture. Autorise les fenêtres contextuelles ou ouvre le lien manuellement."
-        :"Playlist ouverte dans un nouvel onglet. Copie ensuite les titres dans Tracklist.";
+      const link=document.createElement("a");
+      link.href=url;link.target="_blank";link.rel="noopener noreferrer";
+      document.body.appendChild(link);link.click();link.remove();
+      $("spotifyLinkStatus").textContent="Ouverture de la playlist demandée. Copie ensuite les titres dans Tracklist.";
     });
     $("spotifyPlaylistLink").addEventListener("keydown",event=>{
       if(event.key==="Enter")$("openSpotifyPlaylist").click();
