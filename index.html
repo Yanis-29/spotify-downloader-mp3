@@ -40,6 +40,16 @@
     .btn:disabled{opacity:.45;cursor:not-allowed}
     .primary{background:#292341;border-color:#514478;color:#d4cbff}
     .primary:hover:not(:disabled){background:#342d50}
+
+    .spotify-linkbox{padding:15px;border:1px solid #302b45;background:linear-gradient(145deg,#171522,#11151d);border-radius:13px;margin-bottom:20px}
+    .spotify-linkrow{display:flex;gap:9px}
+    .spotify-linkinput{width:100%;min-width:0;min-height:44px;padding:12px 13px;border:1px solid #353d4c;border-radius:10px;background:#090e15;color:#f1f3f8;font-size:12px;outline:none}
+    .spotify-linkinput::placeholder{color:#697589}
+    .spotify-linkinput:focus{border-color:#8072bb;box-shadow:0 0 0 3px #8e7cdb22}
+    .spotify-linknote{font-size:10px;line-height:1.6;color:#929bad;margin-top:8px}
+    .spotify-linkstatus{font-size:10px;color:#b9c0cd;margin-top:8px;min-height:14px}
+    @media(max-width:620px){.spotify-linkrow{flex-direction:column}.spotify-linkrow .btn{width:100%}.spotify-linkinput{font-size:15px;min-height:48px}}
+
     .fileinput{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
     .filelabel{cursor:pointer}
     .filelabel:hover{background:#222a38}
@@ -111,6 +121,15 @@
     </section>
 
     <section class="panel inputpanel" aria-labelledby="inputHeading">
+      <div class="spotify-linkbox">
+        <label class="spotifylabel" for="spotifyPlaylistLink">LIEN DE TA PLAYLIST SPOTIFY</label>
+        <div class="spotify-linkrow">
+          <input class="spotify-linkinput" id="spotifyPlaylistLink" type="url" autocomplete="url" inputmode="url" placeholder="https://open.spotify.com/playlist/…">
+          <button class="btn primary" id="openSpotifyPlaylist" type="button">Ouvrir la playlist ↗</button>
+        </div>
+        <div class="spotify-linknote">Le lien ouvre ta playlist Spotify dans un nouvel onglet. Pour importer les morceaux dans Tracklist, copie la liste des titres ci-dessous ou importe un fichier CSV/TXT.</div>
+        <div class="spotify-linkstatus" id="spotifyLinkStatus" aria-live="polite"></div>
+      </div>
       <label class="fieldlabel" id="inputHeading" for="trackPaste">COLLE TA LISTE DE MORCEAUX</label>
       <textarea id="trackPaste" spellcheck="false" placeholder="One More Time — Daft Punk&#10;D.A.N.C.E. — Justice&#10;Midnight City — M83"></textarea>
       <div class="underrow">
@@ -543,6 +562,17 @@
         showError("La recherche a rencontré une erreur : "+(error.message||"erreur inconnue"));
       });
     }
+
+    function normalizeSpotifyPlaylistUrl(value){
+      try{
+        const url=new URL(String(value||"").trim());
+        if(url.protocol!=="https:"||!["open.spotify.com","www.open.spotify.com"].includes(url.hostname))return "";
+        const match=url.pathname.match(/^\/playlist\/([A-Za-z0-9]{10,40})(?:\/|$)/);
+        if(!match)return "";
+        return "https://open.spotify.com/playlist/"+match[1];
+      }catch{return ""}
+    }
+
     async function checkCatalogs(){
       const button=$("checkCatalogs"),status=$("catalogHealthStatus");
       button.disabled=true;button.textContent="Test en cours…";
@@ -567,6 +597,21 @@
         button.disabled=false;button.textContent="Tester les catalogues";
       }
     }
+    $("openSpotifyPlaylist").addEventListener("click",()=>{
+      const url=normalizeSpotifyPlaylistUrl($("spotifyPlaylistLink").value);
+      if(!url){
+        $("spotifyLinkStatus").textContent="Lien invalide : colle l’adresse d’une playlist Spotify.";
+        return;
+      }
+      $("spotifyPlaylistLink").value=url;
+      const link=document.createElement("a");
+      link.href=url;link.target="_blank";link.rel="noopener noreferrer";
+      document.body.appendChild(link);link.click();link.remove();
+      $("spotifyLinkStatus").textContent="Ouverture de la playlist demandée. Copie ensuite les titres dans Tracklist.";
+    });
+    $("spotifyPlaylistLink").addEventListener("keydown",event=>{
+      if(event.key==="Enter")$("openSpotifyPlaylist").click();
+    });
     $("checkCatalogs").addEventListener("click",checkCatalogs);
     $("parsePasted").addEventListener("click",()=>{
       const pasted=parsePlaylistText($("trackPaste").value);
