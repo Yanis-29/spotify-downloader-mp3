@@ -341,7 +341,93 @@ async function searchInternetArchive(track) {
   return { candidates: items.flat(), complete, errors };
 }
 
-export default async function handler(request) {
+
+async function searchJamendo(track, clientId) {
+  const id = String(clientId || "").trim();
+  if (!id) {
+    return { candidates: [], complete: true, configured: false, errors: [] };
+  }
+
+  const queries = [
+    track.title,
+    [track.title, track.artist].filter(Boolean).join(" ").trim()
+  ].filter((query, index, list) => query && list.indexOf(query) === index);
+
+  const matches = new Map();
+  const errors = [];
+  let complete = true;
+
+  for (const query of queries) {
+    const params = new URLSearchParams({
+      client_id: id,
+      format: "json",
+      limit: "30",
+      search: query,
+      include: "licenses,musicinfo",
+      audioformat: "mp32",
+      audiodlformat: "mp32"
+    });
+
+    try {
+      const data = await fetchJson("https://api.jamendo.com/v3.0/tracks/?" + params.toString());
+      if (Number(data?.headers?.code) !== 0 || !Array.isArray(data?.results)) {
+        throw new Error(data?.headers?.error_message || "Format JSON Jamendo inattendu");
+      }
+
+      for (const row of data.results) {
+        const trackId = String(row?.id || "");
+        const title = String(row?.name || "").trim();
+        const creator = String(row?.artist_name || "").trim();
+        const url = toHttps(row?.audiodownload);
+        const licenseUrl = toHttps(row?.license_ccurl);
+        const license = licenseCode(licenseUrl);
+
+        // Jamendo artists can disable downloads independently of the CC license.
+        if (
+          !trackId ||
+          !title ||
+          row?.audiodownload_allowed !== true ||
+          !url ||
+          !ALLOWED_LICENSES.has(license)
+        ) continue;
+
+        const titleScore = similarity(track.title, title);
+        const artistScore = track.artist ? similarity(track.artist, creator) : 0;
+        if (titleScore < 0.58) continue;
+
+        const score = titleScore * 0.82 + artistScore * 0.18;
+        const landing = toHttps(row?.shareurl || row?.shorturl) ||
+          "https://www.jamendo.com/track/" + encodeURIComponent(trackId);
+        const candidate = {
+          title,
+          creator,
+          url,
+          foreign_landing_url: landing,
+          license,
+          license_url: licenseUrl,
+          provider: "Jamendo",
+          source: "Jamendo",
+          size: null,
+          _score: score
+        };
+        const previous = matches.get(trackId);
+        if (!previous || score > previous._score) matches.set(trackId, candidate);
+      }
+    } catch (error) {
+      complete = false;
+      errors.push(publicError(error));
+    }
+  }
+
+  const candidates = [...matches.values()]
+    .sort((a, b) => b._score - a._score)
+    .slice(0, MAX_FILE_CANDIDATES)
+    .map(({ _score, ...candidate }) => candidate);
+
+  return { candidates, complete, configured: true, errors };
+}
+
+export default async function handler(request, env = {}) {
   if (request.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
 
   let body;
@@ -363,24 +449,31 @@ export default async function handler(request) {
   }
 
   const results = await Promise.all(cleanTracks.map(async track => {
-    const [ccmixter, archive] = await Promise.allSettled([
+    const [ccmixter, archive, jamendo] = await Promise.allSettled([
       searchCcmixter(track),
-      searchInternetArchive(track)
+      searchInternetArchive(track),
+      searchJamendo(track, env?.JAMENDO_CLIENT_ID)
     ]);
 
     const ccmixterValue = ccmixter.status === "fulfilled" ? ccmixter.value : null;
     const archiveValue = archive.status === "fulfilled" ? archive.value : null;
+    const jamendoValue = jamendo.status === "fulfilled" ? jamendo.value : null;
     const candidates = [
       ...(ccmixterValue?.candidates || []),
-      ...(archiveValue?.candidates || [])
+      ...(archiveValue?.candidates || []),
+      ...(jamendoValue?.candidates || [])
     ];
     const providers = {
       ccmixter: ccmixterValue?.complete ? "ok" : "indisponible",
-      internetArchive: archiveValue?.complete ? "ok" : "indisponible"
+      internetArchive: archiveValue?.complete ? "ok" : "indisponible",
+      jamendo: jamendoValue?.configured === false
+        ? "non_configuré"
+        : (jamendoValue?.complete ? "ok" : "indisponible")
     };
     const providerErrors = {
       ccmixter: ccmixterValue?.errors || (ccmixter.status === "rejected" ? [publicError(ccmixter.reason)] : []),
-      internetArchive: archiveValue?.errors || (archive.status === "rejected" ? [publicError(archive.reason)] : [])
+      internetArchive: archiveValue?.errors || (archive.status === "rejected" ? [publicError(archive.reason)] : []),
+      jamendo: jamendoValue?.errors || (jamendo.status === "rejected" ? [publicError(jamendo.reason)] : [])
     };
     return { track, candidates, providers, providerErrors };
   }));
