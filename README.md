@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Yanis-29/spotify-downloader-mp3/actions/workflows/ci.yml/badge.svg)](https://github.com/Yanis-29/spotify-downloader-mp3/actions/workflows/ci.yml)
 
-Application web qui lit les **titres et artistes** d'une playlist Spotify publique, puis cherche des fichiers audio publiés sous **licences ouvertes** dans Openverse, ccMixter et Internet Archive.
+Application web qui lit les **titres et artistes** d'une playlist Spotify publique, puis cherche des fichiers audio publiés sous **licences ouvertes** dans Openverse, Jamendo, ccMixter et Internet Archive.
 
 > TRACKLIST ne télécharge pas l'audio protégé de Spotify et ne contourne aucune protection. Projet indépendant, non affilié à Spotify.
 
@@ -10,7 +10,7 @@ Application web qui lit les **titres et artistes** d'une playlist Spotify publiq
 
 - Import d'une playlist Spotify publique, sans compte ni clé API (100 titres au maximum).
 - Saisie par copier-coller pour les playlists plus longues, sans doublons.
-- Recherche dans Openverse, ccMixter et Internet Archive.
+- Recherche dans Openverse, Jamendo (si configuré), ccMixter et Internet Archive.
 - Filtrage des licences Creative Commons et du domaine public.
 - Résultats séparés : correspondances possibles, non téléchargeables et **non vérifiés**.
 - Archive ZIP avec les fichiers accessibles et un fichier `ATTRIBUTIONS.txt`.
@@ -47,7 +47,7 @@ npm run dev      # http://localhost:8787
 
 ## Configuration
 
-Aucune variable d'environnement ni aucun secret : il n'y a donc pas de fichier `.env.example`.
+Jamendo est une source optionnelle qui nécessite un `client_id` développeur (API de lecture). Les autres catalogues fonctionnent sans cette configuration. Pour activer Jamendo sur Cloudflare, crée une application en lecture seule sur le portail développeur Jamendo, récupère son `client_id`, puis exécute `npx wrangler secret put JAMENDO_CLIENT_ID` depuis le dépôt. Le `client_id` est un identifiant d’application, pas un mot de passe ; ne publie pas de secret de compte. Sans cet identifiant, le diagnostic affiche « non configuré » et la recherche continue avec les autres catalogues.
 
 ## Tests
 
@@ -77,7 +77,7 @@ Ensuite, [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds
 ## Limites
 
 - 35 Mo par fichier, 150 Mo par archive, 150 recherches par session.
-- Openverse : un appel toutes les 3,2 s environ, 180 par jour et par navigateur.
+- Openverse : un appel toutes les 3,2 s environ, 180 par jour et par navigateur. Jamendo : API officielle avec `client_id`, et seuls les titres dont `audiodownload_allowed` est vrai et dont la licence Creative Commons est reconnue sont retenus.
 - Offre gratuite Cloudflare : 100 000 appels de Worker par jour, 10 ms de CPU et 50 sous-requêtes par appel ([limites](https://developers.cloudflare.com/workers/platform/limits/)). Les fichiers statiques sont gratuits et illimités.
 - L'import Spotify dépend du format de l'aperçu public : Spotify peut le modifier ou le bloquer.
 - Une correspondance de titre ne garantit pas qu'il s'agit du même enregistrement. Vérifier la licence sur la page d'origine avant toute réutilisation.
