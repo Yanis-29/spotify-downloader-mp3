@@ -3,160 +3,171 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#06080d">
-  <meta name="description" content="Importe les titres d’une playlist publique et recherche des fichiers audio proposés sous licences ouvertes.">
-  <title>Tracklist — Import de playlist</title>
+  <meta name="theme-color" content="#090b10">
+  <meta name="description" content="Recherche des MP3 téléchargeables depuis des catalogues qui autorisent leur téléchargement.">
+  <title>Tracklist — Recherche MP3</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-  :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#f2f4fa;background:#0b0e14;font-synthesis:none;text-rendering:optimizeLegibility;--ink:#f2f4fa;--muted:#929caf;--line:#263144;--paper:#131925;--blue:#8b7bff;--blue2:#282442;--green:#55c98b;--greenbg:#142b25;--red:#ff8585;--redbg:#321c25;--amber:#f3bd71;--amberbg:#302719;--shadow:0 22px 65px rgba(0,0,0,.24)}
-  *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 75% -12%,rgba(93,79,190,.23),transparent 38%),radial-gradient(ellipse at 0% 40%,rgba(35,91,117,.10),transparent 38%),#0b0e14;color:var(--ink)}button,input{font:inherit}button,a{-webkit-tap-highlight-color:transparent}a{color:inherit}.shell{width:min(980px,calc(100% - 34px));margin:0 auto}
-  .top{height:76px;border-bottom:1px solid rgba(146,156,175,.13);display:flex;align-items:center;background:rgba(11,14,20,.78);backdrop-filter:blur(16px);position:sticky;top:0;z-index:5}.topinner{display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:12px;text-decoration:none}.mark{width:39px;height:39px;border-radius:12px;background:linear-gradient(145deg,#8b7bff,#4a63be);box-shadow:0 7px 22px rgba(116,102,226,.28);display:grid;place-items:center;color:#fff;font-size:17px;font-weight:900}.brand b{font-size:14px;letter-spacing:.13em;font-weight:850}.brand small{display:block;color:#828da2;font-size:9px;font-weight:650;letter-spacing:.16em;margin-top:3px}.tag{border:1px solid #293346;background:#121925;border-radius:30px;padding:7px 11px;color:#aab4c8;font-size:9px;font-weight:800;letter-spacing:.06em}
-  .hero{padding:61px 0 29px;max-width:760px}.kicker{color:#a397ff;font-size:9px;font-weight:900;letter-spacing:.2em;text-transform:uppercase}.hero h1{font-size:clamp(35px,6vw,61px);letter-spacing:-.065em;line-height:1.04;margin:13px 0 14px;font-weight:850}.hero h1 span{background:linear-gradient(100deg,#a79cff,#73b8ff);background-clip:text;-webkit-background-clip:text;color:transparent}.hero p{margin:0;color:#9aa5b8;font-size:13px;max-width:650px;line-height:1.8}
-  .panel{border:1px solid var(--line);border-radius:19px;background:linear-gradient(150deg,rgba(23,31,45,.98),rgba(17,23,34,.98));box-shadow:var(--shadow);overflow:hidden}.import{padding:24px}.fieldlabel{display:block;font-size:9px;font-weight:850;letter-spacing:.13em;color:#aab5c9;margin-bottom:10px}.inputrow{display:flex;gap:9px}.urlinput{min-width:0;flex:1;padding:14px 15px;border:1px solid #303b50;border-radius:11px;background:#0d131e;color:#f5f6fb;font-size:12px;outline:none;transition:border .16s,box-shadow .16s}.urlinput::placeholder{color:#647087}.urlinput:focus{border-color:#8879ff;box-shadow:0 0 0 3px #8b7bff20}.btn{border:1px solid transparent;border-radius:10px;padding:12px 16px;font-size:11px;font-weight:850;cursor:pointer;transition:transform .15s,background .15s,border .15s;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}.btn:hover:not(:disabled){transform:translateY(-1px)}.btn:disabled{opacity:.42;cursor:not-allowed;transform:none}.primary{background:linear-gradient(110deg,#7465ea,#527be4);color:#fff;box-shadow:0 7px 20px rgba(91,100,214,.18)}.primary:hover:not(:disabled){filter:brightness(1.09)}.secondary{background:#24213b;border-color:#39345f;color:#c4bcff}.subtle{background:#192231;border-color:#2b374b;color:#b9c3d5}.tiny{padding:8px 11px;font-size:9px}.helper{margin-top:10px;color:#7f8ba0;font-size:10px;line-height:1.6}.connectrow{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin-top:15px}.connectstate{font-size:9px;color:#8692a7;line-height:1.5}.notice{margin:0 24px 23px;padding:12px 14px;background:#292316;border:1px solid #514027;border-radius:10px;color:#d9bd8f;font-size:9px;line-height:1.65}.notice strong{color:#ffe0a6}
-  .workspace{margin-top:23px;display:none}.summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 20px;border-bottom:1px solid var(--line)}.summarytitle{font-size:12px;font-weight:850;letter-spacing:-.01em}.summarymeta{color:#8e9bb0;font-size:9px;margin-top:4px}.counts{display:flex;gap:7px;flex-wrap:wrap}.count{border-radius:30px;padding:7px 10px;font-size:9px;font-weight:850;background:#202a3a;color:#c2ccdd;border:1px solid #2a3548}.count.good{background:#142b25;color:#75dba5;border-color:#284838}.count.miss{background:#321c25;color:#ff9b9b;border-color:#55303b}.count.pending{background:#302719;color:#f3c783;border-color:#554328}
-  .progressarea{padding:14px 20px;border-bottom:1px solid var(--line)}.progresslabel{display:flex;justify-content:space-between;font-size:9px;color:#8e9bb0;margin-bottom:8px}.progress{height:6px;border-radius:20px;background:#252e3d;overflow:hidden}.bar{height:100%;width:0;background:linear-gradient(90deg,#8778ff,#63a8f4);border-radius:20px;transition:width .2s}
-  .tabs{display:flex;gap:7px;padding:14px 18px 0;flex-wrap:wrap}.tab{border:1px solid #2a3548;background:#111824;border-radius:8px;padding:8px 11px;font-size:9px;font-weight:850;color:#8794aa;cursor:pointer}.tab.active{background:#302c54;border-color:#544d8c;color:#d1caff}.list{padding:9px 19px 17px}.track{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid rgba(143,157,181,.10)}.track:last-child{border-bottom:0}.num{width:27px;height:27px;border-radius:8px;display:grid;place-items:center;background:#202a3a;color:#95a2b9;font-size:9px;font-weight:850}.trackname{font-size:10px;font-weight:850;overflow-wrap:anywhere;color:#f0f3f9}.artist{font-size:9px;color:#8692a7;margin-top:3px;overflow-wrap:anywhere}.status{font-size:8px;font-weight:850;border-radius:30px;padding:6px 9px;white-space:nowrap;letter-spacing:.02em}.status.found{background:#142b25;color:#75dba5}.status.missing{background:#321c25;color:#ff9b9b}.status.pending{background:#302719;color:#f3c783}.match{grid-column:2/4;margin-top:-3px;background:#101722;border:1px solid #283448;border-radius:10px;padding:11px}.matchtop{display:flex;justify-content:space-between;gap:8px;align-items:start}.matchtitle{font-size:9px;font-weight:850;color:#e3e8f2}.matchmeta{font-size:8px;color:#8794a9;margin-top:4px}.license{font-size:8px;color:#98a6bb;margin-top:8px;line-height:1.6}.license a{color:#a99eff;font-weight:850}.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
-  .empty{padding:31px 16px;text-align:center;color:#8692a7;font-size:10px}.empty b{display:block;color:#e9edf5;font-size:12px;margin-bottom:5px}.panelbottom{padding:13px 19px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.smallnote{color:#7f8ba0;font-size:8px;line-height:1.6;max-width:580px}.footer{padding:26px 0 42px;color:#69758a;font-size:8px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.footer a{color:#a99eff;text-decoration:none}.hidden{display:none!important}.warningline{background:#292316;border:1px solid #514027;color:#e5c28c;border-radius:10px;padding:11px 13px;font-size:9px;line-height:1.55;margin:12px 19px}.errorline{background:#321c25;border:1px solid #55303b;color:#ffaaaa;border-radius:10px;padding:11px 13px;font-size:9px;margin:12px 19px;line-height:1.55}
-  .ziparea{margin:15px 19px 5px;padding:15px;border:1px solid #39345f;background:linear-gradient(115deg,#201d38,#172337);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}.zipcopy{flex:1;min-width:180px}.ziparea b{font-size:10px}.ziparea p{font-size:8px;color:#9da8be;margin:4px 0 0;line-height:1.5}.zipprogress{height:5px;background:#34334c;border-radius:10px;margin-top:9px;overflow:hidden}.zipprogress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#a294ff,#6ab8fa);transition:width .2s}.zipstatus{font-size:8px;color:#c5c6e7;margin-top:6px}
-  @media(max-width:640px){.hero{padding:43px 0 23px}.inputrow{flex-direction:column}.inputrow .btn{width:100%}.import{padding:17px}.notice{margin:0 17px 17px}.summary{align-items:flex-start;flex-direction:column}.tabs{padding-left:12px;padding-right:12px}.list{padding-left:12px;padding-right:12px}.track{grid-template-columns:26px minmax(0,1fr);gap:9px}.status{grid-column:2;justify-self:start}.match{grid-column:2}.num{width:25px;height:25px}.tag{font-size:8px}.ziparea{margin:12px 12px 5px}.ziparea>.btn{width:100%}}
-  @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
-
-  /* TRACKLIST — thème nuit renforcé et ergonomie tactile */
-  :root{font-family:"DM Sans",Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:#06080d;--ink:#edf0f7;--muted:#778196;--line:#1a2230;--paper:#0b1018;--blue:#6555a8;--blue2:#171426}
-  body{background:radial-gradient(ellipse at 75% -18%,rgba(64,49,111,.18),transparent 40%),#06080d;color:#edf0f7}
-  .top{background:rgba(6,8,13,.92);border-bottom-color:#151b26}
-  .mark{background:linear-gradient(145deg,#322a53,#191729);box-shadow:none;border:1px solid #40375f}
-  .tag{background:#0b1018;border-color:#1d2634;color:#8390a6}
-  .panel{background:linear-gradient(155deg,#0d121b,#090d14);border-color:#1b2432;box-shadow:0 18px 55px rgba(0,0,0,.32)}
-  .urlinput,.trackpaste{background:#070a10;border-color:#202a39;color:#edf0f7}
-  .urlinput:focus,.trackpaste:focus{border-color:#5b4b91;box-shadow:0 0 0 3px rgba(91,75,145,.18)}
-  .btn{min-height:44px;background:#0e131c;border-color:#232d3c;color:#b8c2d3}
-  .btn:hover:not(:disabled){background:#151c28;border-color:#344158}
-  .primary{background:#1b1729;color:#c9c1f4;border-color:#383050;box-shadow:none}
-  .primary:hover:not(:disabled){background:#27213b;filter:none}
-  .secondary{background:#11101b;border-color:#2b2541;color:#bcb2e8}
-  .subtle{background:#0d131c;border-color:#263244;color:#aab5c7}
-  .tab{background:#0a0f17;border-color:#202a39;color:#8290a5;min-height:40px}
-  .tab.active{background:#171426;border-color:#40365f;color:#c9c1f4}
-  .num{background:#121a26;color:#9eabc0}
-  .match{background:#090e16;border-color:#1e2938}
-  .ziparea{background:#0d101b;border-color:#302947}
-  .zipprogress{background:#1d2030}
-  .zipprogress span{background:#62558f}
-  .notice,.warningline{background:#17130d;border-color:#3a3020;color:#d5bd8e}
-  .errorline{background:#1b0e13;border-color:#41232c;color:#f0a8b0}
-  .trackpaste{display:block;width:100%;min-height:130px;resize:vertical;padding:13px 14px;border:1px solid #202a39;border-radius:11px;font:13px/1.65 "DM Sans",system-ui,sans-serif;outline:none}
-  .importgrid{display:grid;grid-template-columns:1fr;gap:22px}
-  .importmethod{min-width:0}
-  .separator{display:flex;align-items:center;gap:12px;color:#58657a;font-size:9px;font-weight:800;letter-spacing:.14em;margin:19px 0}
-  .separator:before,.separator:after{content:"";height:1px;flex:1;background:#1c2533}
-  .methodnote{margin-top:8px;color:#77849a;font-size:10px;line-height:1.6}
-  .inputrow .btn{white-space:nowrap}
-  button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #8172ba;outline-offset:3px}
-  @media(max-width:640px){
-    .shell{width:min(100% - 24px,980px)}
-    .top{height:62px}.mark{width:34px;height:34px}
-    .hero{padding:34px 0 20px}.hero h1{font-size:clamp(34px,10vw,48px)}
-    .hero p{font-size:13px;line-height:1.7}
-    .import{padding:15px}.inputrow{flex-direction:column}.inputrow .btn{width:100%}
-    .fieldlabel{font-size:10px}
-    .urlinput{font-size:16px;min-height:48px}
-    .trackpaste{font-size:15px;min-height:150px}
-    .summary{padding:15px;gap:12px}
-    .counts{gap:6px}.count{font-size:8px;padding:6px 8px}
-    .tabs{gap:6px;padding:12px 10px 0}.tab{flex:1;padding:9px 5px;font-size:8px}
-    .list{padding:8px 11px 14px}.track{padding:11px 0}
-    .ziparea{margin:11px 10px 4px;padding:12px}.ziparea>.btn{width:100%}
-    .panelbottom{padding:12px 11px}.footer{padding:22px 0 32px}
-  }
+    :root{color-scheme:dark;font-family:"DM Sans",Inter,system-ui,sans-serif;background:#090b10;color:#f2f3f7;--muted:#9299a8;--line:#252a35;--panel:#11151d;--accent:#9a8be8;--green:#81d5ab;--red:#e995a0;--amber:#e5c28c}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 75% -15%,rgba(99,80,170,.20),transparent 40%),#090b10}
+    button,input,textarea{font:inherit}
+    .shell{width:min(900px,calc(100% - 32px));margin:auto}
+    .top{height:68px;border-bottom:1px solid #1b202a;background:rgba(9,11,16,.9);display:flex;align-items:center}
+    .topinner{display:flex;align-items:center;justify-content:space-between}
+    .brand{display:flex;gap:11px;align-items:center;color:inherit;text-decoration:none}
+    .mark{width:36px;height:36px;border-radius:11px;background:#211c34;border:1px solid #40375f;display:grid;place-items:center;color:#c5bafa;font-weight:800}
+    .brand b{font-size:13px;letter-spacing:.16em}.brand small{display:block;color:#778196;font-size:9px;letter-spacing:.13em;margin-top:3px}
+    .tag{font-size:10px;color:#a8afbd;border:1px solid #2a303d;border-radius:30px;padding:7px 10px}
+    main{padding-bottom:50px}
+    .hero{padding:65px 0 25px;max-width:680px}
+    .kicker{color:#aa9bea;font-size:10px;font-weight:800;letter-spacing:.19em}
+    h1{font-size:clamp(34px,6vw,57px);line-height:1.04;letter-spacing:-.055em;margin:14px 0 15px}
+    h1 span{color:#b4a8f4}
+    .intro{font-size:14px;line-height:1.75;color:#a5adbc;max-width:630px;margin:0}
+    .panel{background:linear-gradient(145deg,#121721,#0f131a);border:1px solid #242b38;border-radius:18px;overflow:hidden;box-shadow:0 20px 60px #0005}
+    .inputpanel{padding:23px}
+    .fieldlabel{display:block;font-size:10px;font-weight:800;letter-spacing:.11em;color:#d2d7e1;margin-bottom:10px}
+    textarea{width:100%;min-height:170px;resize:vertical;border:1px solid #313949;border-radius:12px;background:#0a0e15;color:#f1f3f8;padding:15px;font-size:13px;line-height:1.7;outline:none}
+    textarea::placeholder{color:#687286}
+    textarea:focus,input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #8e7cdb;outline-offset:3px}
+    .underrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
+    .hint{font-size:11px;color:#828da0;line-height:1.65}
+    .btn{min-height:43px;padding:11px 16px;border:1px solid #333b4b;border-radius:10px;background:#171d28;color:#dce1ec;font-size:11px;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+    .btn:hover:not(:disabled){background:#222a38;border-color:#48536a}
+    .btn:disabled{opacity:.45;cursor:not-allowed}
+    .primary{background:#292341;border-color:#514478;color:#d4cbff}
+    .primary:hover:not(:disabled){background:#342d50}
+    .fileinput{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+    .filelabel{cursor:pointer}
+    .filelabel:hover{background:#222a38}
+    .filehint{font-size:10px;color:#788498;margin-top:8px;min-height:15px}
+    .notice{margin-top:16px;border:1px solid #3a3020;background:#17130d;color:#d5bd8e;border-radius:11px;padding:13px 15px;font-size:11px;line-height:1.65}
+    .notice strong{color:#f0d7a8}
+    .details{margin-top:13px;color:#7f8a9e;font-size:10px}
+    .details summary{cursor:pointer;color:#aab2c2}
+    .catalogrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+    .catalogstate{font-size:10px;color:#8e9aae;line-height:1.5}
+    .workspace{display:none;margin-top:22px}
+    .summary{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .summarytitle{font-size:13px;font-weight:800}.summarymeta{font-size:10px;color:#929bad;margin-top:4px}
+    .counts{display:flex;gap:6px;flex-wrap:wrap}.count{font-size:9px;padding:7px 9px;border-radius:30px;background:#202733;border:1px solid #303948;color:#c7cfdd}
+    .count.good{color:var(--green);background:#14271f;border-color:#244535}.count.miss{color:var(--red);background:#2b1820;border-color:#4a2934}.count.pending{color:var(--amber);background:#2b2418;border-color:#4a3b25}
+    .progressarea{padding:13px 20px;border-bottom:1px solid var(--line)}
+    .progresslabel{font-size:10px;color:#8994a8;display:flex;justify-content:space-between;margin-bottom:8px}
+    .progress{height:5px;border-radius:20px;background:#252d3a;overflow:hidden}.bar{height:100%;width:0;background:#8b7bd2;border-radius:20px;transition:width .2s}
+    .ziparea{margin:15px 18px;padding:15px;border:1px solid #38304f;background:#171522;border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+    .zipcopy{flex:1;min-width:190px}.ziparea b{font-size:11px}.ziparea p{font-size:10px;line-height:1.6;color:#9da5b5;margin:5px 0 0}
+    .zipprogress{height:4px;background:#302d40;border-radius:10px;margin-top:9px;overflow:hidden}.zipprogress span{display:block;height:100%;width:0;background:#a193e8;transition:width .2s}
+    .zipstatus{font-size:9px;color:#c2b9e8;margin-top:6px}
+    .tabs{display:flex;gap:7px;padding:12px 18px 0;flex-wrap:wrap}
+    .tab{border:1px solid #303848;background:#111720;border-radius:8px;padding:9px 12px;font-size:10px;font-weight:800;color:#8d98aa;cursor:pointer}
+    .tab.active{background:#28233c;border-color:#514675;color:#d4ccfa}
+    .list{padding:8px 19px 16px}
+    .track{display:grid;grid-template-columns:29px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #ffffff0d}
+    .track:last-child{border-bottom:0}
+    .num{width:27px;height:27px;border-radius:8px;background:#202836;color:#aeb8c9;display:grid;place-items:center;font-size:9px;font-weight:800}
+    .trackname{font-size:11px;font-weight:800;overflow-wrap:anywhere}.artist{font-size:10px;color:#8894a8;margin-top:3px;overflow-wrap:anywhere}
+    .status{font-size:8px;font-weight:800;border-radius:30px;padding:6px 9px;white-space:nowrap}
+    .status.found{background:#14271f;color:#83d9ad}.status.missing{background:#2b1820;color:#e995a0}.status.pending{background:#2b2418;color:#e5c28c}
+    .match{grid-column:2/4;margin-top:-3px;background:#0d121a;border:1px solid #293345;border-radius:10px;padding:11px}
+    .matchtitle{font-size:10px;font-weight:800}.matchmeta{font-size:9px;color:#8f9aae;margin-top:4px}
+    .license{font-size:9px;color:#98a5b8;margin-top:8px;line-height:1.65}.license a{color:#b4a8f4;font-weight:800}
+    .actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+    .empty{text-align:center;padding:30px 15px;color:#8591a5;font-size:10px;line-height:1.6}.empty b{display:block;color:#e8ebf2;font-size:12px;margin-bottom:5px}
+    .panelbottom{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .smallnote{font-size:9px;color:#7e899d;line-height:1.6;max-width:600px}
+    .warningline,.errorline{margin:12px 18px;padding:11px 13px;border-radius:10px;font-size:10px;line-height:1.6}
+    .warningline{background:#211b12;border:1px solid #514027;color:#e5c28c}.errorline{background:#2b161d;border:1px solid #55303b;color:#ffabb2}
+    .hidden{display:none!important}
+    .footer{padding:24px 0 35px;color:#758095;font-size:9px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .footer a{color:#b4a8f4;text-decoration:none}
+    @media(max-width:620px){
+      .shell{width:calc(100% - 22px)}.top{height:60px}.hero{padding:42px 0 20px}
+      .hero h1{font-size:clamp(34px,10vw,47px)}.inputpanel{padding:15px}textarea{min-height:160px;font-size:15px}
+      .underrow{align-items:stretch}.underrow .btn{width:100%}.summary{padding:14px}
+      .ziparea{margin:12px 10px;padding:12px}.ziparea>.btn{width:100%}
+      .tabs{padding:10px 10px 0;gap:5px}.tab{flex:1;padding:9px 5px;font-size:9px}
+      .list{padding:7px 11px 12px}.track{grid-template-columns:26px minmax(0,1fr);gap:8px}.status{grid-column:2;justify-self:start}
+      .match{grid-column:2}
+    }
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
   </style>
 </head>
 <body>
   <header class="top">
     <div class="shell topinner">
-      <a class="brand" href="#" aria-label="Tracklist accueil"><span class="mark">T.</span><span><b>TRACKLIST</b><small>PLAYLIST MATCHER</small></span></a>
-      <span class="tag">GRATUIT · SANS PUBLICITÉ</span>
+      <a class="brand" href="#" aria-label="Tracklist accueil"><span class="mark">T.</span><span><b>TRACKLIST</b><small>MUSIC MATCHER</small></span></a>
+      <span class="tag">GRATUIT · SANS COMPTE</span>
     </div>
   </header>
   <main class="shell">
     <section class="hero">
-      <div class="kicker">PLAYLIST → ARCHIVE ZIP</div>
-      <h1>Retrouve les morceaux<br><span>disponibles en MP3.</span></h1>
-      <p>Colle le lien d’une playlist Spotify. Le site recherche des correspondances MP3 autorisées, puis prépare une seule archive ZIP avec les fichiers que les hébergeurs laissent récupérer.</p>
+      <div class="kicker">UNE LISTE · UNE ARCHIVE ZIP</div>
+      <h1>Retrouve tes morceaux.<br><span>Récupère les MP3 autorisés.</span></h1>
+      <p class="intro">Colle les titres de ta playlist ou importe un fichier CSV/TXT. Tracklist recherche les versions téléchargeables dans plusieurs catalogues, vérifie les licences annoncées et prépare une archive ZIP.</p>
     </section>
 
-    <section class="panel" aria-labelledby="importHeading">
-      <div class="import">
-        <div class="importgrid">
-          <div class="importmethod">
-            <label class="fieldlabel" id="importHeading" for="spotifyUrl">1 · LIEN D’UNE PLAYLIST PUBLIQUE</label>
-            <div class="inputrow">
-              <input class="urlinput" id="spotifyUrl" type="url" autocomplete="url" inputmode="url" placeholder="https://open.spotify.com/playlist/…" aria-describedby="urlHelp">
-              <button class="btn primary" id="startImport" type="button">Importer la playlist <span aria-hidden="true">→</span></button>
-            </div>
-            <div class="methodnote" id="urlHelp">Pas de Client ID, pas de connexion Spotify et pas de Premium. L’import lit uniquement les informations publiques (titre et artiste). Spotify peut limiter l’aperçu à une partie de la playlist.</div>
-          </div>
-          <div class="separator">OU COLLE LES TITRES</div>
-          <div class="importmethod">
-            <label class="fieldlabel" for="trackPaste">2 · LISTE DE MORCEAUX COPIÉE DEPUIS SPOTIFY</label>
-            <textarea class="trackpaste" id="trackPaste" spellcheck="false" placeholder="Exemples acceptés :&#10;One More Time — Daft Punk&#10;D.A.N.C.E. — Justice&#10;&#10;Ou un tableau copié depuis Spotify (colonnes séparées par des tabulations)."></textarea>
-            <div class="methodnote">Sur ordinateur, ouvre la playlist Spotify, clique sur un titre, fais Ctrl+A puis Ctrl+C et colle ici. Sur téléphone, colle une liste au format « Titre — Artiste ». Les tableaux avec tabulations sont aussi acceptés.</div>
-            <div class="connectrow"><button class="btn secondary" id="parsePasted" type="button">Analyser la liste collée</button><span class="connectstate">Aucune connexion ni identifiant requis.</span></div>
-          </div>
+    <section class="panel inputpanel" aria-labelledby="inputHeading">
+      <label class="fieldlabel" id="inputHeading" for="trackPaste">COLLE TA LISTE DE MORCEAUX</label>
+      <textarea id="trackPaste" spellcheck="false" placeholder="One More Time — Daft Punk&#10;D.A.N.C.E. — Justice&#10;Midnight City — M83"></textarea>
+      <div class="underrow">
+        <div class="hint">Une ligne par morceau : <strong>Titre — Artiste</strong>.<br>Les tableaux copiés et les fichiers CSV/TXT sont aussi acceptés.</div>
+        <button class="btn primary" id="parsePasted" type="button">Rechercher les MP3 <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="underrow">
+        <label class="btn filelabel" for="trackFile">Importer un fichier CSV / TXT</label>
+        <input class="fileinput" id="trackFile" type="file" accept=".csv,.txt,text/csv,text/plain">
+        <span class="filehint" id="fileStatus" aria-live="polite">Aucun fichier sélectionné.</span>
+      </div>
+      <div class="notice"><strong>Important :</strong> Tracklist ne convertit pas les morceaux protégés depuis YouTube ou Spotify. Il cherche uniquement des fichiers MP3 proposés au téléchargement sous une licence ouverte ou dans le domaine public. Les résultats restent à vérifier sur leur page d’origine.</div>
+      <details class="details">
+        <summary>État des catalogues</summary>
+        <div class="catalogrow">
+          <button class="btn" id="checkCatalogs" type="button">Tester les catalogues</button>
+          <span class="catalogstate" id="catalogHealthStatus" aria-live="polite">Openverse, ccMixter, Jamendo et Internet Archive.</span>
         </div>
-      </div>
-      <div class="notice"><strong>À savoir :</strong> le site ne télécharge pas l’audio protégé de Spotify. Il cherche dans Openverse, Jamendo, ccMixter et Internet Archive, uniquement les fichiers associés à des licences ouvertes reconnues. Une correspondance de titre peut être une reprise : vérifie toujours la source et sa licence.</div>
-      <div class="connectrow catalogtools">
-        <button class="btn subtle tiny" id="checkCatalogs" type="button">Tester les catalogues</button>
-        <span class="connectstate" id="catalogHealthStatus" aria-live="polite">Vérifie si les quatre sources répondent avant de lancer une recherche.</span>
-      </div>
+      </details>
+      <button id="startImport" type="button" class="hidden" disabled>Import automatique désactivé</button>
     </section>
 
     <section class="panel workspace" id="resultsPanel" aria-live="polite">
       <div class="summary">
-        <div><div class="summarytitle" id="playlistTitle">Résultats de la playlist</div><div class="summarymeta" id="playlistMeta">Recherche en cours…</div></div>
-        <div class="counts"><span class="count" id="totalCount">0 titres</span><span class="count good" id="foundCount">0 correspondances</span><span class="count miss" id="missingCount">0 non téléchargeables</span><span class="count pending" id="pendingCount">0 non vérifiés</span></div>
+        <div><div class="summarytitle" id="playlistTitle">Résultats de la recherche</div><div class="summarymeta" id="playlistMeta">Préparation…</div></div>
+        <div class="counts"><span class="count" id="totalCount">0 titres</span><span class="count good" id="foundCount">0 trouvés</span><span class="count miss" id="missingCount">0 sans résultat</span><span class="count pending" id="pendingCount">0 à vérifier</span></div>
       </div>
       <div class="progressarea">
-        <div class="progresslabel"><span id="progressText">Préparation de la recherche…</span><span id="progressPercent">0 %</span></div>
+        <div class="progresslabel"><span id="progressText">En attente</span><span id="progressPercent">0 %</span></div>
         <div class="progress"><div class="bar" id="progressBar"></div></div>
       </div>
       <div class="ziparea" id="zipArea">
-        <div class="zipcopy"><b>Préparer le téléchargement groupé</b><p id="zipDescription">Les fichiers trouvés seront vérifiés puis regroupés dans un ZIP. Les hébergeurs qui bloquent l'accès seront signalés comme non téléchargeables.</p><div class="zipprogress"><span id="zipBar"></span></div><div class="zipstatus" id="zipStatus">En attente des résultats de recherche.</div></div>
+        <div class="zipcopy"><b>Téléchargement groupé</b><p id="zipDescription">Les fichiers trouvés seront vérifiés puis regroupés dans un ZIP. Les hébergeurs qui bloquent l’accès seront signalés.</p><div class="zipprogress"><span id="zipBar"></span></div><div class="zipstatus" id="zipStatus">En attente des résultats.</div></div>
         <button class="btn primary" id="downloadZip" type="button" disabled>↓ Télécharger le ZIP</button>
       </div>
       <div class="tabs" role="tablist" aria-label="Résultats">
-        <button class="tab active" id="foundTab" type="button" role="tab" aria-selected="true">Correspondances</button>
-        <button class="tab" id="missingTab" type="button" role="tab" aria-selected="false">Non téléchargeables</button><button class="tab" id="pendingTab" type="button" role="tab" aria-selected="false">Non vérifiés</button>
+        <button class="tab active" id="foundTab" type="button" role="tab" aria-selected="true">Trouvés</button>
+        <button class="tab" id="missingTab" type="button" role="tab" aria-selected="false">Non trouvés</button>
+        <button class="tab" id="pendingTab" type="button" role="tab" aria-selected="false">À vérifier</button>
       </div>
-      <div class="list" id="trackList"><div class="empty"><b>En attente</b>Colle un lien de playlist pour commencer.</div></div>
+      <div class="list" id="trackList"><div class="empty"><b>En attente</b>Les titres apparaîtront ici.</div></div>
       <div class="panelbottom">
-        <span class="smallnote">Les fichiers proposés viennent d’Openverse, Jamendo, ccMixter ou Internet Archive. Les licences et l’accès direct aux fichiers doivent être vérifiés avant de les inclure dans le ZIP.</span>
-        <button class="btn subtle tiny hidden" id="exportMissing" type="button">Exporter les titres restants</button>
+        <span class="smallnote">La correspondance repose sur le titre et l’artiste. Une ressemblance ne garantit pas qu’il s’agit du même enregistrement : vérifie la source et sa licence.</span>
+        <button class="btn hidden" id="exportMissing" type="button">Exporter les titres restants</button>
       </div>
       <div class="warningline hidden" id="catalogWarning"></div>
-      <div class="errorline hidden" id="importError"></div>
+      <div class="errorline hidden" id="importError" role="alert"></div>
     </section>
-    <footer class="footer"><span>Tracklist · Outil indépendant, non affilié à Spotify.</span><a href="https://github.com/Yanis-29/spotify-downloader-mp3" target="_blank" rel="noopener noreferrer">Code source ↗</a></footer>
+    <footer class="footer"><span>Tracklist · Outil indépendant.</span><a href="https://github.com/Yanis-29/spotify-downloader-mp3" target="_blank" rel="noopener noreferrer">Code source ↗</a></footer>
   </main>
 
   <script>
-    "use strict";
+"use strict";
     const $=id=>document.getElementById(id);
     const LICENSES=new Set(["cc0","pdm","by","by-sa","by-nd","by-nc","by-nc-sa","by-nc-nd"]);
     const LICENSE_LABELS={cc0:"CC0",pdm:"Domaine public",by:"CC BY","by-sa":"CC BY-SA","by-nd":"CC BY-ND","by-nc":"CC BY-NC","by-nc-sa":"CC BY-NC-SA","by-nc-nd":"CC BY-NC-ND"};
     let playlistTracks=[],foundItems=[],missingItems=[],pendingItems=[],downloadFailedItems=[],zipSuccessItems=[],activeTab="found",isSearching=false,isZipping=false,lastOpenverseRequestAt=0,openverseRequestsThisPage=0,openverseQueue=Promise.resolve(),openversePausedGlobal=false;
-
-    function playlistIdFromUrl(value){
-      try{
-        const u=new URL(String(value||"").trim());
-        if(u.protocol!=="https:"||!["open.spotify.com","www.open.spotify.com"].includes(u.hostname))return "";
-        const m=u.pathname.match(/^\/playlist\/([A-Za-z0-9]+)/);
-        return m?m[1]:"";
-      }catch{return ""}
-    }
     function showError(message){$("importError").textContent=message;$("importError").classList.remove("hidden")}
     function updateSummary(){
       $("totalCount").textContent=playlistTracks.length+" titres";
@@ -349,8 +360,8 @@
         $("catalogWarning").classList.remove("hidden");
       }
       isSearching=false;
-      $("startImport").disabled=false;$("startImport").textContent="Importer la playlist";
-      $("parsePasted").disabled=false;$("parsePasted").textContent="Analyser la liste collée";
+      $("startImport").disabled=false;$("startImport").textContent="Rechercher les MP3";
+      $("parsePasted").disabled=false;$("parsePasted").textContent="Rechercher les MP3";
       updateProgress(foundItems.length+missingItems.length+pendingItems.length,total,"Recherche terminée");
       $("playlistMeta").textContent=foundItems.length+" correspondance(s), "+missingItems.length+" sans résultat et "+pendingItems.length+" non vérifié(s).";
       $("zipStatus").textContent=foundItems.length?"Prêt à vérifier les fichiers et créer l'archive ZIP.":"Aucun fichier candidat à regrouper.";
@@ -451,8 +462,19 @@
       isZipping=false;updateSummary();renderList();
     }
 
+    function csvCells(line){
+      const cells=[];let value="",quoted=false;
+      for(let i=0;i<line.length;i++){
+        const char=line[i];
+        if(char==='"'&&quoted&&line[i+1]==='"'){value+='"';i++;}
+        else if(char==='"')quoted=!quoted;
+        else if(char===","&&!quoted){cells.push(value.trim());value="";}
+        else value+=char;
+      }
+      cells.push(value.trim());return cells;
+    }
     function parsePlaylistText(raw){
-      const text=String(raw||"").replace(/\r/g,"").trim();
+      const text=String(raw||"").replace(/^\uFEFF/,"").replace(/\r/g,"").trim();
       if(!text)return [];
       const rows=text.split("\n").map(line=>line.trim()).filter(Boolean);
       const tracks=[];
@@ -460,15 +482,18 @@
         title=String(title||"").trim().replace(/^\d+[.)-]\s*/,"");
         artist=String(artist||"").trim();
         if(!title||title.length>220||artist.length>220)return;
-        if(/^(liked songs|playlist|tracks?|songs?|title|name|artist|album|duration|time|titre|artiste|chanson)$/i.test(title))return;
+        if(/^(liked songs|playlist|tracks?|songs?|title|track name|song name|name|artist|artists|album|duration|time|titre|artiste|chanson)$/i.test(title))return;
+        if(/^https?:\/\/(?:www\.)?open\.spotify\.com\//i.test(title))return;
         if(/^\d+\s+(track|song|item|titre|morceau)/i.test(title))return;
         tracks.push({title,artist});
       };
+      const first=rows[0]||"";
+      const useCsv=!rows.some(line=>line.includes("\t"))&&first.includes(",")&&/(title|track|song|titre|artist|artiste)/i.test(first);
       const tabbed=rows.some(line=>line.includes("\t"));
-      if(tabbed){
-        const table=rows.map(line=>line.split("\t").map(cell=>cell.trim()));
+      if(tabbed||useCsv){
+        const table=rows.map(line=>tabbed?line.split("\t").map(cell=>cell.trim()):csvCells(line));
         const header=table[0].map(cell=>cell.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""));
-        const titleAliases=["titre","title","song","track","chanson","name"];
+        const titleAliases=["titre","title","song","track","track name","song name","chanson","name"];
         const artistAliases=["artiste","artist","artists","interprete"];
         let titleIndex=header.findIndex(x=>titleAliases.includes(x));
         let artistIndex=header.findIndex(x=>artistAliases.includes(x));
@@ -480,26 +505,21 @@
           add(row[titleIndex],artistIndex>=0?row[artistIndex]:"");
         }
       }else{
-        const skip=/^(liked songs|playlist|tracks?|songs?|#|no\.|title|name|artist|album|duration|time|titre|artiste|\d+\s+(track|song|item|titre|morceau))/i;
+        const skip=/^(liked songs|playlist|tracks?|songs?|#|no\.|title|track name|song name|name|artist|artists|album|duration|time|titre|artiste|\d+\s+(track|song|item|titre|morceau))/i;
         for(let i=0;i<rows.length;i++){
           const cleaned=rows[i].replace(/^\d+[.)-]\s*/,"");
-          if(skip.test(cleaned)&&cleaned.length<60)continue;
+          if(skip.test(cleaned)&&cleaned.length<80)continue;
           const split=cleaned.split(/\s+[-–—|]\s+/);
-          if(split.length>=2){
-            add(split[0],split.slice(1).join(" — "));
-            continue;
-          }
+          if(split.length>=2){add(split[0],split.slice(1).join(" — "));continue;}
           const next=rows[i+1]||"";
           const nextIsArtist=next.length>1&&next.length<90&&!skip.test(next)&&!/^\d+[.)-]/.test(next)&&!/\s+[-–—|]\s+/.test(next);
-          if(nextIsArtist&&cleaned.length<110){
-            add(cleaned,next);i++;continue;
-          }
+          if(nextIsArtist&&cleaned.length<110){add(cleaned,next);i++;continue;}
           add(cleaned,"");
         }
       }
       const seen=new Set();
       return tracks.filter(track=>{
-        const key=(track.title+"|"+track.artist).toLocaleLowerCase();
+        const key=(normal(track.title)+"|"+normal(track.artist));
         if(seen.has(key))return false;
         seen.add(key);return true;
       });
@@ -509,9 +529,9 @@
       activeTab="found";isSearching=true;
       $("importError").classList.add("hidden");$("catalogWarning").classList.add("hidden");
       $("resultsPanel").style.display="block";$("resultsPanel").scrollIntoView({behavior:"smooth",block:"start"});
-      $("startImport").disabled=true;$("startImport").textContent="Importation…";
-      $("parsePasted").disabled=true;$("parsePasted").textContent="Analyse…";
-      $("playlistTitle").textContent=name||"Playlist importée";
+      $("startImport").disabled=true;$("startImport").textContent="Recherche…";
+      $("parsePasted").disabled=true;$("parsePasted").textContent="Recherche…";
+      $("playlistTitle").textContent=name||"Liste importée";
       $("playlistMeta").textContent=tracks.length+" titres importés. Recherche des sources audio ouvertes…";
       $("totalCount").textContent=tracks.length+" titres";
       $("zipBar").style.width="0%";$("zipStatus").textContent="En attente des résultats de recherche.";
@@ -522,30 +542,6 @@
         isSearching=false;$("startImport").disabled=false;$("parsePasted").disabled=false;
         showError("La recherche a rencontré une erreur : "+(error.message||"erreur inconnue"));
       });
-    }
-    async function importPlaylist(url){
-      const id=playlistIdFromUrl(url);
-      if(!id){$("resultsPanel").style.display="block";showError("Colle un lien valide vers une playlist Spotify publique.");return}
-      if(isSearching)return;
-      isSearching=true;$("startImport").disabled=true;$("startImport").textContent="Importation…";
-      $("importError").classList.add("hidden");$("resultsPanel").style.display="block";
-      $("playlistTitle").textContent="Playlist Spotify";$("playlistMeta").textContent="Lecture des informations publiques…";
-      $("trackList").innerHTML='<div class="empty"><b>Import en cours</b>Récupération des titres publics de la playlist.</div>';
-      try{
-        const endpoint="/.netlify/functions/spotify-playlist?url="+encodeURIComponent("https://open.spotify.com/playlist/"+id);
-        const response=await fetch(endpoint,{headers:{Accept:"application/json"},cache:"no-store"});
-        let data={};try{data=await response.json()}catch{}
-        if(!response.ok)throw new Error(data.error||("Import impossible (HTTP "+response.status+")."));
-        if(!Array.isArray(data.tracks)||!data.tracks.length)throw new Error("Spotify n’a renvoyé aucun titre. Essaie de coller la liste dans la zone de secours.");
-        const tracks=data.tracks.map(track=>({title:String(track.title||track.name||"").trim(),artist:String(track.artist||"").trim(),spotifyUrl:String(track.spotifyUrl||"")})).filter(track=>track.title);
-        if(!tracks.length)throw new Error("Aucun titre exploitable n’a été renvoyé par Spotify.");
-        resetWorkspace(data.name||"Playlist Spotify",tracks);
-        if(data.limited)$("playlistMeta").textContent=tracks.length+" titres importés depuis l’aperçu public. Si la playlist est plus longue, colle le reste dans la zone de secours.";
-      }catch(error){
-        isSearching=false;$("startImport").disabled=false;$("startImport").textContent="Importer la playlist";
-        $("parsePasted").disabled=false;$("playlistMeta").textContent="Import automatique impossible.";
-        showError((error.message||"Import impossible.")+" Tu peux utiliser la zone « Colle les titres » juste au-dessus.");
-      }
     }
     async function checkCatalogs(){
       const button=$("checkCatalogs"),status=$("catalogHealthStatus");
@@ -572,18 +568,20 @@
       }
     }
     $("checkCatalogs").addEventListener("click",checkCatalogs);
-    $("startImport").addEventListener("click",()=>importPlaylist($("spotifyUrl").value));
-    $("spotifyUrl").addEventListener("keydown",event=>{if(event.key==="Enter")importPlaylist($("spotifyUrl").value)});
     $("parsePasted").addEventListener("click",()=>{
       const pasted=parsePlaylistText($("trackPaste").value);
-      if(!pasted.length){$("resultsPanel").style.display="block";showError("Aucun titre reconnu. Utilise une ligne par morceau, par exemple « One More Time — Daft Punk », ou colle un tableau avec des colonnes Titre et Artiste.");return}
-      const merged=playlistTracks.slice();
-      for(const track of pasted){
-        const titleKey=normal(track.title),artistKey=normal(track.artist);
-        const duplicate=merged.some(existing=>normal(existing.title)===titleKey&&(!artistKey||!normal(existing.artist)||normal(existing.artist)===artistKey));
-        if(!duplicate)merged.push(track);
+      if(!pasted.length){
+        $("resultsPanel").style.display="block";
+        showError("Aucun titre reconnu. Colle une ligne par morceau, par exemple « One More Time — Daft Punk », ou importe un CSV/TXT avec les colonnes titre et artiste.");
+        return;
       }
-      resetWorkspace(playlistTracks.length?"Playlist complétée":"Liste collée",merged);
+      resetWorkspace("Liste importée",pasted);
+    });
+    $("trackFile").addEventListener("change",async event=>{
+      const file=event.target.files?.[0];if(!file)return;
+      if(file.size>2*1024*1024){showError("Le fichier dépasse la limite de 2 Mo.");event.target.value="";return;}
+      try{$("trackPaste").value=await file.text();$("fileStatus").textContent=file.name+" chargé";}
+      catch{$("fileStatus").textContent="Impossible de lire ce fichier.";}
     });
     $("foundTab").addEventListener("click",()=>{activeTab="found";renderList()});
     $("missingTab").addEventListener("click",()=>{activeTab="missing";renderList()});
@@ -595,5 +593,6 @@
       a.href=url;a.download="titres-non-trouves.txt";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);
     });
   </script>
+
 </body>
 </html>
