@@ -108,6 +108,10 @@
         </div>
       </div>
       <div class="notice"><strong>À savoir :</strong> le site ne télécharge pas l’audio protégé de Spotify. Il cherche dans Openverse, ccMixter et Internet Archive, uniquement les fichiers associés à des licences ouvertes reconnues. Une correspondance de titre peut être une reprise : vérifie toujours la source et sa licence.</div>
+      <div class="connectrow catalogtools">
+        <button class="btn subtle tiny" id="checkCatalogs" type="button">Tester les catalogues</button>
+        <span class="connectstate" id="catalogHealthStatus" aria-live="polite">Vérifie si les trois sources répondent avant de lancer une recherche.</span>
+      </div>
     </section>
 
     <section class="panel workspace" id="resultsPanel" aria-live="polite">
@@ -230,7 +234,10 @@
         openverseRequestsThisPage++;
       }
       lastOpenverseRequestAt=Date.now();
-      const q=[track.title,track.artist].filter(Boolean).join(" ").trim();
+      // Search by title first; the artist is used later to score results.
+      // Requiring title + artist in the catalogue query suppresses valid matches
+      // when a source stores a shortened or differently formatted creator name.
+      const q=track.title;
       const params=new URLSearchParams({q,license:"cc0,pdm,by,by-sa,by-nd,by-nc,by-nc-sa,by-nc-nd",extension:"mp3",filter_dead:"true",page_size:"20",page:"1"});
       const response=await fetch("https://api.openverse.org/v1/audio/?"+params.toString(),{headers:{Accept:"application/json"}});
       if(response.status===429){
@@ -305,9 +312,19 @@
             const hasProviderFailure=batchAlternateFailed||!!result.openverseError||
               !providerState||providerState.ccmixter!=="ok"||providerState.internetArchive!=="ok";
             if(hasProviderFailure){
+              const failedSources=Object.entries(providerState||{})
+                .filter(([,status])=>status!=="ok")
+                .map(([name])=>name);
+              const sourceErrors=Object.entries(alternate?.providerErrors||{})
+                .flatMap(([name,errors])=>(Array.isArray(errors)?errors:[]).map(message=>name+" : "+message));
+              const details=[
+                result.openverseError?("Openverse : "+result.openverseError):"",
+                ...sourceErrors
+              ].filter(Boolean);
+              if(!details.length&&failedSources.length)details.push("Sources indisponibles : "+failedSources.join(", "));
               const reason=batchAlternateFailed
                 ?batchAlternateError
-                :(result.openverseError||"Au moins un catalogue n'a pas répondu ; résultat non confirmé.");
+                :(details.join(" · ")||"Au moins un catalogue n'a pas répondu ; résultat non confirmé.");
               pendingItems.push({...result.track,reason});
             }else{
               missingItems.push(result.track);
@@ -526,6 +543,31 @@
         showError((error.message||"Import impossible.")+" Tu peux utiliser la zone « Colle les titres » juste au-dessus.");
       }
     }
+    async function checkCatalogs(){
+      const button=$("checkCatalogs"),status=$("catalogHealthStatus");
+      button.disabled=true;button.textContent="Test en cours…";
+      status.textContent="Interrogation d’Openverse, ccMixter et Internet Archive…";
+      status.dataset.state="";
+      try{
+        const response=await fetch("/.netlify/functions/catalog-health",{headers:{Accept:"application/json"},cache:"no-store"});
+        if(!response.ok)throw new Error("Diagnostic indisponible (HTTP "+response.status+").");
+        const data=await response.json(),catalogs=data.catalogs||{};
+        const labels={openverse:"Openverse",ccmixter:"ccMixter",internetArchive:"Internet Archive"};
+        const rows=Object.entries(labels).map(([key,label])=>{
+          const item=catalogs[key]||{};
+          return label+" : "+(item.status==="ok"?"OK":(item.status==="réponse_invalide"?"réponse invalide":("indisponible"+(item.httpStatus?" (HTTP "+item.httpStatus+")":""))));
+        });
+        const good=Object.values(catalogs).length===3&&Object.values(catalogs).every(item=>item.status==="ok");
+        status.textContent=rows.join(" · ");
+        status.dataset.state=good?"ok":"warning";
+      }catch(error){
+        status.textContent=error.message||"Impossible de tester les catalogues.";
+        status.dataset.state="warning";
+      }finally{
+        button.disabled=false;button.textContent="Tester les catalogues";
+      }
+    }
+    $("checkCatalogs").addEventListener("click",checkCatalogs);
     $("startImport").addEventListener("click",()=>importPlaylist($("spotifyUrl").value));
     $("spotifyUrl").addEventListener("keydown",event=>{if(event.key==="Enter")importPlaylist($("spotifyUrl").value)});
     $("parsePasted").addEventListener("click",()=>{

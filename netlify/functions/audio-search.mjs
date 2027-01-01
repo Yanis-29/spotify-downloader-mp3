@@ -3,12 +3,16 @@ const ALLOWED_LICENSES = new Set([
   "by-nc", "by-nc-sa", "by-nc-nd"
 ]);
 
+const MAX_TRACKS_PER_REQUEST = 5;
+const MAX_FILE_CANDIDATES = 6;
+const FETCH_TIMEOUT_MS = 12000;
+
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
-      "cache-control": "public, max-age=30, s-maxage=120",
+      "cache-control": "no-store",
       "x-content-type-options": "nosniff"
     }
   });
@@ -27,14 +31,14 @@ function safeWords(value) {
 
 function licenseCode(value) {
   const license = String(value || "").toLowerCase();
-  if (license.includes("/zero/")) return "cc0";
+  if (/creativecommons\.org\/publicdomain\/zero\//.test(license) || license.includes("/zero/")) return "cc0";
   if (license.includes("/publicdomain/")) return "pdm";
-  if (license.includes("/by-nc-sa/")) return "by-nc-sa";
-  if (license.includes("/by-nc-nd/")) return "by-nc-nd";
-  if (license.includes("/by-sa/")) return "by-sa";
-  if (license.includes("/by-nd/")) return "by-nd";
-  if (license.includes("/by-nc/")) return "by-nc";
-  if (/creativecommons\.org\/licenses\/by\//.test(license)) return "by";
+  if (license.includes("/licenses/by-nc-sa/")) return "by-nc-sa";
+  if (license.includes("/licenses/by-nc-nd/")) return "by-nc-nd";
+  if (license.includes("/licenses/by-sa/")) return "by-sa";
+  if (license.includes("/licenses/by-nd/")) return "by-nd";
+  if (license.includes("/licenses/by-nc/")) return "by-nc";
+  if (license.includes("/licenses/by/")) return "by";
   return "";
 }
 
@@ -52,7 +56,7 @@ function similarity(a, b) {
   const x = normal(a), y = normal(b);
   if (!x || !y) return 0;
   if (x === y) return 1;
-  if (x.includes(y) || y.includes(x)) return 0.88;
+  if (x.length >= 8 && y.length >= 8 && (x.includes(y) || y.includes(x))) return 0.88;
   const A = new Set(x.split(/\s+/)), B = new Set(y.split(/\s+/));
   let common = 0;
   for (const word of A) if (B.has(word)) common++;
@@ -69,25 +73,63 @@ function toHttps(value) {
   }
 }
 
-async function fetchJson(url, timeoutMs = 7000) {
+function publicError(error) {
+  return String(error?.message || "Erreur inconnue")
+    .replace(/https?:\/\/\S+/g, "[source externe]")
+    .slice(0, 180);
+}
+
+async function fetchJson(url, timeoutMs = FETCH_TIMEOUT_MS) {
   const response = await fetch(url, {
     headers: {
       accept: "application/json",
-      "user-agent": "Tracklist/1.0 (public CC music catalogue search)"
+      "user-agent": "TRACKLIST/1.2 (+https://github.com/Yanis-29/spotify-downloader-mp3)"
     },
     signal: AbortSignal.timeout(timeoutMs)
   });
   if (!response.ok) throw new Error("HTTP " + response.status);
   const type = String(response.headers.get("content-type") || "").toLowerCase();
   if (type && !type.includes("json") && !type.includes("javascript")) {
-    throw new Error("Réponse non JSON");
+    throw new Error("Réponse non JSON (content-type " + type.split(";")[0] + ")");
   }
   return response.json();
 }
 
-// Chaque catalogue renvoie { candidates, complete }.
-// complete = false signifie qu'au moins une requête a échoué : un morceau sans
-// résultat doit alors rester « Non vérifié », jamais « introuvable ».
+function extractCcmixterRows(payload) {
+  if (Array.isArray(payload)) {
+    if (payload.length === 1 && Array.isArray(payload[0]?.items)) return payload[0].items;
+    if (payload.length === 1 && Array.isArray(payload[0]?.results)) return payload[0].results;
+    return payload;
+  }
+  if (Array.isArray(payload?.items)) return payload.items;
+  if (Array.isArray(payload?.results)) return payload.results;
+  if (Array.isArray(payload?.records)) return payload.records;
+  if (Array.isArray(payload?.data)) return payload.data;
+  return null;
+}
+
+function isMp3File(file) {
+  const info = file?.file_format_info || {};
+  const name = String(file?.name || file?.file_name || file?.file_nicname || "");
+  const ext = String(
+    info["default-ext"] || file?.file_ext || file?.extension || ""
+  ).replace(/^\./, "").toLowerCase();
+  const mime = String(info.mime_type || file?.mime_type || file?.mimetype || "").toLowerCase();
+  const media = String(info["media-type"] || file?.media_type || "").toLowerCase();
+  return (
+    ext === "mp3" ||
+    mime === "audio/mpeg" ||
+    (/\.mp3(?:$|[?#])/i.test(name) && (!media || media === "audio"))
+  );
+}
+
+function ccmixterDownloadUrl(file) {
+  return toHttps(file?.download_url || file?.file_download_url || file?.url || "");
+}
+
+// ccHost's default data view is not guaranteed to include file metadata.
+// Explicitly request dataview=files so rows contain the file URLs and formats
+// needed by the downloader.
 async function searchCcmixter(track) {
   const queries = [
     [track.title, track.artist].filter(Boolean).join(" ").trim(),
@@ -96,58 +138,59 @@ async function searchCcmixter(track) {
 
   const all = [];
   const seen = new Set();
+  const errors = [];
   let complete = true;
 
   for (const query of queries) {
-    const url = "https://ccmixter.org/api/query?" + new URLSearchParams({
-      limit: "25",
+    const params = new URLSearchParams({
       f: "json",
-      search: query
+      dataview: "files",
+      limit: "30",
+      search: query,
+      search_type: "any"
     });
     let rows;
     try {
-      rows = await fetchJson(url);
-    } catch {
+      const payload = await fetchJson("https://ccmixter.org/api/query?" + params.toString());
+      rows = extractCcmixterRows(payload);
+      if (!rows) throw new Error("Format JSON ccMixter inattendu");
+    } catch (error) {
       complete = false;
-      continue;
-    }
-    if (!Array.isArray(rows)) {
-      complete = false;
+      errors.push(publicError(error));
       continue;
     }
 
     for (const row of rows) {
-      const licenseUrl = row.license_url || "";
+      const licenseUrl = row?.license_url || row?.licenseurl || "";
       const license = licenseCode(licenseUrl);
       if (!ALLOWED_LICENSES.has(license)) continue;
 
       const files = Array.isArray(row.files) ? row.files : [];
-      const file = files.find(item => {
-        const ext = String(item.file_format_info?.["default-ext"] || item.file_nicname || "").toLowerCase();
-        const mime = String(item.file_format_info?.mime_type || "").toLowerCase();
-        const media = String(item.file_format_info?.["media-type"] || "").toLowerCase();
-        return (ext === "mp3" || mime === "audio/mpeg") && (media === "audio" || mime === "audio/mpeg");
-      });
+      const file = files.find(item => isMp3File(item) && ccmixterDownloadUrl(item));
       if (!file) continue;
 
-      const url = toHttps(file.download_url);
-      const landing = toHttps(row.file_page_url);
+      const url = ccmixterDownloadUrl(file);
+      const uploadId = String(row.upload_id || row.id || "");
+      const user = String(row.user_name || row.username || "");
+      const landing = toHttps(row.file_page_url) ||
+        (uploadId && user ? "https://ccmixter.org/files/" + encodeURIComponent(user) + "/" + encodeURIComponent(uploadId) : "");
       if (!url || !landing || seen.has(url)) continue;
+
       seen.add(url);
       all.push({
-        title: String(row.upload_name || ""),
-        creator: String(row.user_real_name || row.user_name || ""),
+        title: String(row.upload_name || row.title || ""),
+        creator: String(row.user_real_name || row.user_name || row.creator || ""),
         url,
         foreign_landing_url: landing,
         license,
         license_url: toHttps(licenseUrl),
         provider: "ccMixter",
         source: "ccMixter",
-        size: Number(file.file_rawsize || 0) || null
+        size: Number(file.file_rawsize || file.size || 0) || null
       });
     }
   }
-  return { candidates: all, complete };
+  return { candidates: all, complete, errors };
 }
 
 async function searchInternetArchive(track) {
@@ -156,35 +199,34 @@ async function searchInternetArchive(track) {
     track.title
   ].filter((query, index, list) => query && list.indexOf(query) === index);
 
-  const musicFilter = "mediatype:(audio) AND collection:(audio_music OR netlabels) AND licenseurl:(*http*)";
+  // Do not limit the search to two collections: many openly licensed music
+  // items live in other Internet Archive collections.
   const docs = [];
   const seen = new Set();
+  const errors = [];
   let complete = true;
 
   for (const query of queries) {
     const terms = safeWords(query);
     if (!terms.length) continue;
-    const q = "(" + terms.join(" ") + ") AND " + musicFilter;
-    const params = new URLSearchParams({ q, rows: "30", output: "json" });
+    const q = "(" + terms.join(" ") + ") AND mediatype:audio AND licenseurl:http*";
+    const params = new URLSearchParams({ q, rows: "50", output: "json" });
     for (const field of ["identifier", "title", "creator", "licenseurl", "format", "mediatype", "description"]) {
       params.append("fl[]", field);
     }
-    let rows;
+
     try {
       const data = await fetchJson("https://archive.org/advancedsearch.php?" + params.toString());
-      rows = data.response?.docs;
-    } catch {
+      const rows = data.response?.docs;
+      if (!Array.isArray(rows)) throw new Error("Format JSON Internet Archive inattendu");
+      for (const doc of rows) {
+        if (!doc?.identifier || doc.mediatype !== "audio" || seen.has(doc.identifier)) continue;
+        seen.add(doc.identifier);
+        docs.push(doc);
+      }
+    } catch (error) {
       complete = false;
-      continue;
-    }
-    if (!Array.isArray(rows)) {
-      complete = false;
-      continue;
-    }
-    for (const doc of rows) {
-      if (!doc?.identifier || doc.mediatype !== "audio" || seen.has(doc.identifier)) continue;
-      seen.add(doc.identifier);
-      docs.push(doc);
+      errors.push(publicError(error));
     }
   }
 
@@ -196,13 +238,13 @@ async function searchInternetArchive(track) {
       const bScore = similarity(track.title, b.doc.title) * 0.82 + similarity(track.artist, b.doc.creator) * 0.18;
       return bScore - aScore;
     })
-    .slice(0, 3);
+    .slice(0, MAX_FILE_CANDIDATES);
 
   const items = await Promise.all(eligible.map(async ({ doc, license }) => {
     try {
       const metadata = await fetchJson("https://archive.org/metadata/" + encodeURIComponent(doc.identifier));
-      const files = Array.isArray(metadata.files) ? metadata.files : [];
-      const mp3s = files
+      if (!Array.isArray(metadata.files)) throw new Error("Liste des fichiers absente");
+      const mp3s = metadata.files
         .filter(file => file && typeof file.name === "string" && /\.mp3$/i.test(file.name) && !file.private)
         .map(file => {
           const basename = file.name.split("/").pop().replace(/\.mp3$/i, "").replace(/^\d+[ _.-]+/, "");
@@ -226,13 +268,14 @@ async function searchInternetArchive(track) {
           size: Number(file.size || 0) || null
         };
       });
-    } catch {
+    } catch (error) {
       complete = false;
+      errors.push("Métadonnées " + String(doc.identifier).slice(0, 48) + " : " + publicError(error));
       return [];
     }
   }));
 
-  return { candidates: items.flat(), complete };
+  return { candidates: items.flat(), complete, errors };
 }
 
 export default async function handler(request) {
@@ -245,14 +288,13 @@ export default async function handler(request) {
     return json({ error: "Corps JSON invalide." }, 400);
   }
 
-  const tracks = Array.isArray(body.tracks) ? body.tracks.slice(0, 5) : [];
+  const tracks = Array.isArray(body.tracks) ? body.tracks.slice(0, MAX_TRACKS_PER_REQUEST) : [];
   if (!tracks.length) return json({ error: "Aucun morceau fourni." }, 400);
 
   const cleanTracks = tracks.map(track => ({
     title: String(track?.title || "").trim().slice(0, 220),
     artist: String(track?.artist || "").trim().slice(0, 220)
   }));
-
   if (cleanTracks.some(track => !track.title)) {
     return json({ error: "Chaque morceau doit avoir un titre." }, 400);
   }
@@ -262,13 +304,22 @@ export default async function handler(request) {
       searchCcmixter(track),
       searchInternetArchive(track)
     ]);
+
+    const ccmixterValue = ccmixter.status === "fulfilled" ? ccmixter.value : null;
+    const archiveValue = archive.status === "fulfilled" ? archive.value : null;
     const candidates = [
-      ...(ccmixter.status === "fulfilled" ? ccmixter.value.candidates : []),
-      ...(archive.status === "fulfilled" ? archive.value.candidates : [])
+      ...(ccmixterValue?.candidates || []),
+      ...(archiveValue?.candidates || [])
     ];
-    const state = result => result.status === "fulfilled" && result.value.complete ? "ok" : "indisponible";
-    const providers = { ccmixter: state(ccmixter), internetArchive: state(archive) };
-    return { track, candidates, providers };
+    const providers = {
+      ccmixter: ccmixterValue?.complete ? "ok" : "indisponible",
+      internetArchive: archiveValue?.complete ? "ok" : "indisponible"
+    };
+    const providerErrors = {
+      ccmixter: ccmixterValue?.errors || (ccmixter.status === "rejected" ? [publicError(ccmixter.reason)] : []),
+      internetArchive: archiveValue?.errors || (archive.status === "rejected" ? [publicError(archive.reason)] : [])
+    };
+    return { track, candidates, providers, providerErrors };
   }));
 
   return json({ results });
