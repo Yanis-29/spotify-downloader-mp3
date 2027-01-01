@@ -614,7 +614,6 @@
     async function beginSpotifyAuthorization(playlistUrl,clientId){
       const verifier=randomBase64Url(64);
       const challengeBytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier));
-      const challenge=randomBase64Url(0); // Keep the encoder path identical for all PKCE values.
       const hash= new Uint8Array(challengeBytes);
       let binary="";
       for(const byte of hash)binary+=String.fromCharCode(byte);
