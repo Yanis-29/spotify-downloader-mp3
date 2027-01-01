@@ -6,12 +6,12 @@ const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
 
 const env = { ASSETS: { fetch: async () => new Response("asset") } };
-const call = (path, init) => worker.fetch(new Request("https://exemple.test" + path, init), env);
-const search = tracks => call("/.netlify/functions/audio-search", {
+const call = (path, init, workerEnv = env) => worker.fetch(new Request("https://exemple.test" + path, init), workerEnv);
+const search = (tracks, workerEnv = env) => call("/.netlify/functions/audio-search", {
   method: "POST",
   headers: { "content-type": "application/json" },
   body: JSON.stringify({ tracks })
-});
+}, workerEnv);
 const playlist = url => call("/.netlify/functions/spotify-playlist?url=" + encodeURIComponent(url));
 const track = { title: "Morceau Libre", artist: "Artiste" };
 
@@ -44,8 +44,8 @@ function mockCatalogues({ ccmixter = [], docs = [], metadata } = {}) {
   };
 }
 
-async function firstResult() {
-  const response = await search([track]);
+async function firstResult(workerEnv = env) {
+  const response = await search([track], workerEnv);
   assert.equal(response.status, 200);
   return (await response.json()).results[0];
 }
@@ -86,7 +86,7 @@ test("catalogues en panne : erreur explicite et état non confirmé", async () =
   globalThis.fetch = async () => { throw new Error("réseau coupé"); };
   const result = await firstResult();
   assert.deepEqual(result.candidates, []);
-  assert.deepEqual(result.providers, { ccmixter: "indisponible", internetArchive: "indisponible" });
+  assert.deepEqual(result.providers, { ccmixter: "indisponible", internetArchive: "indisponible", jamendo: "non_configuré" });
   assert.ok(result.providerErrors.ccmixter.length > 0);
   assert.ok(result.providerErrors.internetArchive.length > 0);
 });
@@ -183,10 +183,10 @@ test("métadonnées Internet Archive en échec : recherche incomplète", async (
 
 test("recherche complète sans résultat : les deux catalogues sont ok", async () => {
   mockCatalogues();
-  assert.deepEqual((await firstResult()).providers, { ccmixter: "ok", internetArchive: "ok" });
+  assert.deepEqual((await firstResult()).providers, { ccmixter: "ok", internetArchive: "ok", jamendo: "non_configuré" });
 });
 
-test("catalog-health indique l'état des trois APIs sans planter si elles répondent", async () => {
+test("catalog-health indique l'état des catalogues et signale Jamendo non configuré", async () => {
   globalThis.fetch = async input => {
     const url = new URL(input);
     if (url.hostname === "api.openverse.org") return Response.json({ results: [] });
@@ -200,6 +200,101 @@ test("catalog-health indique l'état des trois APIs sans planter si elles répon
   assert.equal(body.catalogs.openverse.status, "ok");
   assert.equal(body.catalogs.ccmixter.status, "ok");
   assert.equal(body.catalogs.internetArchive.status, "ok");
+  assert.equal(body.catalogs.jamendo.status, "non_configuré");
+});
+
+
+test("Jamendo ajoute uniquement les MP3 autorisés sous licence ouverte", async () => {
+  const calls = [];
+  globalThis.fetch = async input => {
+    const url = new URL(input);
+    if (url.hostname === "api.jamendo.com") {
+      calls.push(url);
+      return Response.json({
+        headers: { code: 0, status: "success" },
+        results: [{
+          id: "98765",
+          name: track.title,
+          artist_name: track.artist,
+          license_ccurl: "http://creativecommons.org/licenses/by/4.0/",
+          audiodownload_allowed: true,
+          audiodownload: "https://cdn.jamendo.test/audio.mp3",
+          shareurl: "https://www.jamendo.com/track/98765"
+        }]
+      });
+    }
+    if (url.hostname === "ccmixter.org") return Response.json([]);
+    if (url.pathname === "/advancedsearch.php") return Response.json({ response: { docs: [] } });
+    throw new Error("URL inattendue : " + url.href);
+  };
+
+  const result = await firstResult({ ...env, JAMENDO_CLIENT_ID: "client-test" });
+  assert.equal(result.providers.jamendo, "ok");
+  assert.equal(result.candidates.length, 1);
+  assert.equal(result.candidates[0].provider, "Jamendo");
+  assert.equal(result.candidates[0].license, "by");
+  assert.equal(result.candidates[0].license_url, "https://creativecommons.org/licenses/by/4.0/");
+  assert.equal(result.candidates[0].url, "https://cdn.jamendo.test/audio.mp3");
+  assert.ok(calls.length >= 1);
+  assert.ok(calls.every(url => url.searchParams.get("client_id") === "client-test"));
+});
+
+test("Jamendo ignore les titres sans autorisation de téléchargement ou sans licence reconnue", async () => {
+  globalThis.fetch = async input => {
+    const url = new URL(input);
+    if (url.hostname === "api.jamendo.com") {
+      return Response.json({
+        headers: { code: 0 },
+        results: [
+          {
+            id: "disabled",
+            name: track.title,
+            artist_name: track.artist,
+            license_ccurl: "https://creativecommons.org/licenses/by/4.0/",
+            audiodownload_allowed: false,
+            audiodownload: "https://cdn.jamendo.test/disabled.mp3"
+          },
+          {
+            id: "restricted",
+            name: track.title,
+            artist_name: track.artist,
+            license_ccurl: "https://example.test/all-rights-reserved",
+            audiodownload_allowed: true,
+            audiodownload: "https://cdn.jamendo.test/restricted.mp3"
+          }
+        ]
+      });
+    }
+    if (url.hostname === "ccmixter.org") return Response.json([]);
+    if (url.pathname === "/advancedsearch.php") return Response.json({ response: { docs: [] } });
+    throw new Error("URL inattendue : " + url.href);
+  };
+
+  const result = await firstResult({ ...env, JAMENDO_CLIENT_ID: "client-test" });
+  assert.equal(result.providers.jamendo, "ok");
+  assert.deepEqual(result.candidates, []);
+});
+
+test("catalog-health vérifie Jamendo avec son identifiant lorsque configuré", async () => {
+  let checkedClientId = "";
+  globalThis.fetch = async input => {
+    const url = new URL(input);
+    if (url.hostname === "api.openverse.org") return Response.json({ results: [] });
+    if (url.hostname === "ccmixter.org") return Response.json([]);
+    if (url.hostname === "archive.org") return Response.json({ response: { docs: [] } });
+    if (url.hostname === "api.jamendo.com") {
+      checkedClientId = url.searchParams.get("client_id") || "";
+      return Response.json({ headers: { code: 0 }, results: [] });
+    }
+    throw new Error("Hôte inconnu");
+  };
+  const response = await call("/.netlify/functions/catalog-health", undefined, {
+    ...env,
+    JAMENDO_CLIENT_ID: "client-test"
+  });
+  const body = await response.json();
+  assert.equal(body.catalogs.jamendo.status, "ok");
+  assert.equal(checkedClientId, "client-test");
 });
 
 test("catalog-health refuse les autres méthodes", async () => {
