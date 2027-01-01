@@ -45,12 +45,15 @@ export default async function handler(request) {
       data => Array.isArray(data?.results)
     ),
     probe(
-      "https://ccmixter.org/api/query?f=json&dataview=files&limit=1",
-      data => Array.isArray(data) || Array.isArray(data?.items) || Array.isArray(data?.results) ||
-        (Array.isArray(data) && Array.isArray(data[0]?.items))
+      "https://ccmixter.org/api/query?f=json&dataview=info&limit=1",
+      data => Array.isArray(data) || Array.isArray(data?.items) || Array.isArray(data?.results)
     ),
     probe(
-      "https://archive.org/advancedsearch.php?q=mediatype:audio%20AND%20licenseurl:http*&fl[]=identifier&rows=1&output=json",
+      "https://ccmixter.org/api/query?f=json&dataview=files&limit=1",
+      data => Array.isArray(data) || Array.isArray(data?.items) || Array.isArray(data?.results)
+    ),
+    probe(
+      "https://archive.org/advancedsearch.php?q=mediatype:audio%20AND%20licenseurl:(*http*)&fl[]=identifier&rows=1&output=json",
       data => Array.isArray(data?.response?.docs)
     )
   ]);
@@ -59,8 +62,12 @@ export default async function handler(request) {
     checkedAt: new Date().toISOString(),
     catalogs: {
       openverse: checks[0],
-      ccmixter: checks[1],
-      internetArchive: checks[2]
+      ccmixter: {
+        status: checks[1].status === "ok" && checks[2].status === "ok" ? "ok" : "indisponible",
+        info: checks[1],
+        files: checks[2]
+      },
+      internetArchive: checks[3]
     }
   });
 }
