@@ -40,6 +40,21 @@
     .btn:disabled{opacity:.45;cursor:not-allowed}
     .primary{background:#292341;border-color:#514478;color:#d4cbff}
     .primary:hover:not(:disabled){background:#342d50}
+
+    .spotifybox{padding:16px;border:1px solid #302b45;background:linear-gradient(145deg,#171522,#11151d);border-radius:13px;margin-bottom:20px}
+    .spotifylabel{display:block;color:#d7d0f7;font-size:10px;font-weight:800;letter-spacing:.11em;margin-bottom:9px}
+    .spotifyrow{display:flex;gap:9px}
+    .spotifyinput{width:100%;min-width:0;min-height:44px;padding:12px 13px;border:1px solid #353d4c;border-radius:10px;background:#090e15;color:#f1f3f8;font-size:12px;outline:none}
+    .spotifyinput::placeholder{color:#697589}
+    .spotifyinput:focus{border-color:#8072bb;box-shadow:0 0 0 3px #8e7cdb22}
+    .spotifyhelp{font-size:10px;line-height:1.6;color:#929bad;margin-top:8px}
+    .spotifyconfig{margin-top:12px;border-top:1px solid #2a2938;padding-top:10px}
+    .spotifyconfig summary{cursor:pointer;color:#c3b9eb;font-size:10px;font-weight:700}
+    .spotifyconfig label{display:block;color:#aeb6c5;font-size:10px;margin:12px 0 7px}
+    .spotifyredirect{font:10px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;color:#d1c9f4;background:#0b0e16;border:1px solid #302b45;padding:9px;border-radius:8px;overflow-wrap:anywhere;user-select:all}
+    .spotifyhint{font-size:10px;line-height:1.6;color:#818da1;margin-top:7px}
+    @media(max-width:620px){.spotifyrow{flex-direction:column}.spotifyrow .btn{width:100%}.spotifyinput{font-size:15px;min-height:48px}}
+
     .fileinput{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
     .filelabel{cursor:pointer}
     .filelabel:hover{background:#222a38}
@@ -107,14 +122,31 @@
     <section class="hero">
       <div class="kicker">UNE LISTE · UNE ARCHIVE ZIP</div>
       <h1>Retrouve tes morceaux.<br><span>Récupère les MP3 autorisés.</span></h1>
-      <p class="intro">Colle les titres de ta playlist ou importe un fichier CSV/TXT. Tracklist recherche les versions téléchargeables dans plusieurs catalogues, vérifie les licences annoncées et prépare une archive ZIP.</p>
+      <p class="intro">Colle le lien de ta playlist Spotify pour importer ses titres, ou importe une liste CSV/TXT. Tracklist recherche ensuite les MP3 proposés légalement au téléchargement.</p>
     </section>
 
     <section class="panel inputpanel" aria-labelledby="inputHeading">
-      <label class="fieldlabel" id="inputHeading" for="trackPaste">COLLE TA LISTE DE MORCEAUX</label>
+      <div class="spotifybox">
+        <label class="spotifylabel" for="spotifyUrl">IMPORTER UNE PLAYLIST SPOTIFY</label>
+        <div class="spotifyrow">
+          <input class="spotifyinput" id="spotifyUrl" type="url" autocomplete="url" inputmode="url" placeholder="https://open.spotify.com/playlist/…" aria-describedby="spotifyHelp">
+          <button class="btn primary" id="importSpotify" type="button">Importer la playlist <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="spotifyhelp" id="spotifyHelp">Colle le lien de ta playlist. À la première utilisation, Spotify te demandera d’autoriser l’accès à ses titres. Aucun mot de passe Spotify n’est demandé par Tracklist.</div>
+        <details class="spotifyconfig">
+          <summary>Configuration Spotify (à faire une seule fois)</summary>
+          <label for="spotifyClientId">Client ID de ton application Spotify</label>
+          <input class="spotifyinput" id="spotifyClientId" type="text" autocomplete="off" spellcheck="false" placeholder="Exemple : 32 caractères fournis par Spotify">
+          <div class="spotifyhint">Crée une application dans le <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Spotify Developer Dashboard</a>, puis ajoute cette adresse comme Redirect URI :</div>
+          <div class="spotifyredirect" id="spotifyRedirectText">Chargement de l’adresse…</div>
+          <div class="spotifyhint">Utilise uniquement le Client ID. Ne colle jamais de Client Secret ici. L’import utilise l’autorisation officielle Spotify (PKCE) et ne demande que les informations publiques de la playlist.</div>
+          <div class="underrow"><button class="btn" id="saveSpotifyConfig" type="button">Enregistrer le Client ID</button><span class="filehint" id="spotifyConfigStatus" aria-live="polite">Non configuré.</span></div>
+        </details>
+      </div>
+      <label class="fieldlabel" id="inputHeading" for="trackPaste">OU COLLE TA LISTE DE MORCEAUX</label>
       <textarea id="trackPaste" spellcheck="false" placeholder="One More Time — Daft Punk&#10;D.A.N.C.E. — Justice&#10;Midnight City — M83"></textarea>
       <div class="underrow">
-        <div class="hint">Une ligne par morceau : <strong>Titre — Artiste</strong>.<br>Le lien Spotify seul ne suffit pas : colle les titres copiés ou importe un CSV/TXT.</div>
+        <div class="hint">Une ligne par morceau : <strong>Titre — Artiste</strong>.<br>Tu peux aussi coller les titres ou importer un CSV/TXT si tu ne souhaites pas connecter Spotify.</div>
         <button class="btn primary" id="parsePasted" type="button">Rechercher les MP3 <span aria-hidden="true">→</span></button>
       </div>
       <div class="underrow">
@@ -130,7 +162,7 @@
           <span class="catalogstate" id="catalogHealthStatus" aria-live="polite">Openverse, ccMixter, Jamendo et Internet Archive.</span>
         </div>
       </details>
-      <button id="startImport" type="button" class="hidden" disabled>Import automatique désactivé</button>
+      <button id="startImport" type="button" class="hidden" disabled>Import en cours</button>
     </section>
 
     <section class="panel workspace" id="resultsPanel" aria-live="polite">
@@ -543,6 +575,184 @@
         showError("La recherche a rencontré une erreur : "+(error.message||"erreur inconnue"));
       });
     }
+
+    function spotifyPlaylistId(value){
+      const input=String(value||"").trim();
+      const uri=input.match(/^spotify:playlist:([A-Za-z0-9]+)$/);
+      if(uri)return uri[1];
+      try{
+        const url=new URL(input);
+        if(url.protocol!=="https:"||!["open.spotify.com","www.open.spotify.com"].includes(url.hostname))return "";
+        return url.pathname.match(/^\/playlist\/([A-Za-z0-9]{10,40})(?:\/|$)/)?.[1]||"";
+      }catch{return ""}
+    }
+    function spotifyItemsToTracks(items){
+      const tracks=[];
+      for(const row of Array.isArray(items)?items:[]){
+        const item=row?.item||row?.track;
+        if(!item||typeof item.name!=="string"||!item.name.trim())continue;
+        if(item.type&&item.type!=="track")continue;
+        const artists=Array.isArray(item.artists)?item.artists.map(artist=>String(artist?.name||"").trim()).filter(Boolean):[];
+        const id=String(item.id||"");
+        tracks.push({
+          title:item.name.trim(),
+          artist:artists.join(", "),
+          spotifyUrl:String(item.external_urls?.spotify||(id?"https://open.spotify.com/track/"+id:""))
+        });
+      }
+      return tracks;
+    }
+    function spotifyRedirectUri(){
+      return window.location.origin+window.location.pathname;
+    }
+    function randomBase64Url(size){
+      const bytes=crypto.getRandomValues(new Uint8Array(size));
+      let binary="";
+      for(const byte of bytes)binary+=String.fromCharCode(byte);
+      return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+    }
+    async function beginSpotifyAuthorization(playlistUrl,clientId){
+      const verifier=randomBase64Url(64);
+      const challengeBytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier));
+      const challenge=randomBase64Url(0); // Keep the encoder path identical for all PKCE values.
+      const hash= new Uint8Array(challengeBytes);
+      let binary="";
+      for(const byte of hash)binary+=String.fromCharCode(byte);
+      const codeChallenge=btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+      const state=randomBase64Url(32);
+      sessionStorage.setItem("tl_spotify_verifier",verifier);
+      sessionStorage.setItem("tl_spotify_state",state);
+      sessionStorage.setItem("tl_spotify_pending_playlist",playlistUrl);
+      localStorage.setItem("tl_spotify_client_id",clientId);
+      const authorize=new URL("https://accounts.spotify.com/authorize");
+      authorize.search=new URLSearchParams({
+        client_id:clientId,
+        response_type:"code",
+        redirect_uri:spotifyRedirectUri(),
+        state,
+        code_challenge_method:"S256",
+        code_challenge:codeChallenge
+      }).toString();
+      window.location.assign(authorize.toString());
+    }
+    async function refreshSpotifyAccessToken(clientId){
+      const refreshToken=sessionStorage.getItem("tl_spotify_refresh_token")||"";
+      if(!refreshToken)return "";
+      const body=new URLSearchParams({
+        grant_type:"refresh_token",
+        refresh_token:refreshToken,
+        client_id:clientId
+      });
+      const response=await fetch("https://accounts.spotify.com/api/token",{
+        method:"POST",
+        headers:{"Content-Type":"application/x-www-form-urlencoded"},
+        body
+      });
+      if(!response.ok){sessionStorage.removeItem("tl_spotify_access_token");sessionStorage.removeItem("tl_spotify_refresh_token");return ""}
+      const token=await response.json();
+      sessionStorage.setItem("tl_spotify_access_token",token.access_token||"");
+      sessionStorage.setItem("tl_spotify_expires_at",String(Date.now()+Number(token.expires_in||3600)*1000));
+      if(token.refresh_token)sessionStorage.setItem("tl_spotify_refresh_token",token.refresh_token);
+      return token.access_token||"";
+    }
+    async function getSpotifyAccessToken(clientId,playlistUrl){
+      const token=sessionStorage.getItem("tl_spotify_access_token")||"";
+      const expiry=Number(sessionStorage.getItem("tl_spotify_expires_at")||0);
+      if(token&&expiry>Date.now()+60000)return token;
+      const refreshed=await refreshSpotifyAccessToken(clientId);
+      if(refreshed)return refreshed;
+      await beginSpotifyAuthorization(playlistUrl,clientId);
+      return "";
+    }
+    async function spotifyApiJson(url,token){
+      const response=await fetch(url,{headers:{Authorization:"Bearer "+token,Accept:"application/json"},cache:"no-store"});
+      let data={};try{data=await response.json()}catch{}
+      if(!response.ok){
+        const detail=data?.error?.message||data?.error_description||("HTTP "+response.status);
+        if(response.status===401)throw new Error("La session Spotify a expiré. Clique à nouveau sur « Importer la playlist » pour te reconnecter.");
+        if(response.status===403)throw new Error("Spotify refuse l’accès à cette playlist. Vérifie qu’elle est publique et accessible avec ton compte.");
+        if(response.status===404)throw new Error("Playlist introuvable ou non accessible. Les playlists éditoriales Spotify ne sont pas importables avec cette méthode.");
+        throw new Error("L’API Spotify a répondu : "+String(detail).slice(0,180));
+      }
+      return data;
+    }
+    async function importSpotifyPlaylist(url){
+      const id=spotifyPlaylistId(url);
+      if(!id){$("resultsPanel").style.display="block";showError("Lien Spotify invalide. Colle l’adresse complète d’une playlist Spotify.");return}
+      if(isSearching)return;
+      const clientId=String($("spotifyClientId").value||localStorage.getItem("tl_spotify_client_id")||"").trim();
+      if(!clientId){$("resultsPanel").style.display="block";showError("Ajoute d’abord le Client ID dans « Configuration Spotify ». Il se trouve dans ton Spotify Developer Dashboard. N’ajoute pas de Client Secret.");document.querySelector(".spotifyconfig")?.setAttribute("open","");return}
+      localStorage.setItem("tl_spotify_client_id",clientId);
+      $("importSpotify").disabled=true;$("importSpotify").textContent="Connexion à Spotify…";
+      $("resultsPanel").style.display="block";$("importError").classList.add("hidden");
+      $("playlistTitle").textContent="Import Spotify";$("playlistMeta").textContent="Autorisation et lecture de la playlist…";
+      try{
+        const token=await getSpotifyAccessToken(clientId,url);
+        if(!token)return; // Redirection vers Spotify en cours.
+        const items=[];let offset=0,total=Infinity;
+        while(offset<1000&&offset<total){
+          const endpoint=new URL("https://api.spotify.com/v1/playlists/"+encodeURIComponent(id)+"/items");
+          endpoint.search=new URLSearchParams({limit:"50",offset:String(offset)}).toString();
+          const data=await spotifyApiJson(endpoint.toString(),token);
+          const page=Array.isArray(data.items)?data.items:[];
+          if(!page.length)break;
+          items.push(...page);offset+=page.length;
+          total=Number.isFinite(Number(data.total))?Number(data.total):Infinity;
+          if(!data.next)break;
+        }
+        const tracks=spotifyItemsToTracks(items);
+        if(!tracks.length)throw new Error("Aucun morceau n’a été renvoyé. Vérifie que cette playlist contient des titres et qu’elle est accessible.");
+        let name="Playlist Spotify";
+        try{
+          const info=await spotifyApiJson("https://api.spotify.com/v1/playlists/"+encodeURIComponent(id)+"?fields=name",token);
+          if(typeof info.name==="string"&&info.name.trim())name=info.name.trim();
+        }catch{}
+        sessionStorage.removeItem("tl_spotify_pending_playlist");
+        resetWorkspace(name,tracks);
+        if(items.length>=1000)$("playlistMeta").textContent=tracks.length+" titres importés (premiers 1 000).";
+        else $("playlistMeta").textContent=tracks.length+" titres importés. Recherche des MP3 autorisés…";
+      }catch(error){
+        showError(error.message||"Impossible d’importer cette playlist Spotify.");
+        $("playlistMeta").textContent="Import Spotify impossible.";
+      }finally{
+        $("importSpotify").disabled=false;$("importSpotify").textContent="Importer la playlist →";
+      }
+    }
+    async function finishSpotifyAuthorization(){
+      const url=new URL(window.location.href);
+      const code=url.searchParams.get("code");
+      const error=url.searchParams.get("error");
+      if(!code&&!error)return;
+      const returnedState=url.searchParams.get("state")||"";
+      const expectedState=sessionStorage.getItem("tl_spotify_state")||"";
+      const verifier=sessionStorage.getItem("tl_spotify_verifier")||"";
+      const clientId=localStorage.getItem("tl_spotify_client_id")||"";
+      const pendingPlaylist=sessionStorage.getItem("tl_spotify_pending_playlist")||"";
+      history.replaceState(null,"",url.origin+url.pathname);
+      sessionStorage.removeItem("tl_spotify_state");
+      sessionStorage.removeItem("tl_spotify_verifier");
+      if(error){showError("Connexion Spotify annulée ou refusée : "+error);return}
+      if(!expectedState||returnedState!==expectedState||!verifier||!clientId)throw new Error("La vérification de sécurité Spotify a échoué. Recommence l’import.");
+      const body=new URLSearchParams({
+        grant_type:"authorization_code",
+        code,
+        redirect_uri:spotifyRedirectUri(),
+        client_id:clientId,
+        code_verifier:verifier
+      });
+      const response=await fetch("https://accounts.spotify.com/api/token",{
+        method:"POST",
+        headers:{"Content-Type":"application/x-www-form-urlencoded"},
+        body
+      });
+      let token={};try{token=await response.json()}catch{}
+      if(!response.ok)throw new Error(token.error_description||"Spotify n’a pas validé la connexion. Vérifie le Client ID et la Redirect URI.");
+      sessionStorage.setItem("tl_spotify_access_token",token.access_token||"");
+      sessionStorage.setItem("tl_spotify_expires_at",String(Date.now()+Number(token.expires_in||3600)*1000));
+      if(token.refresh_token)sessionStorage.setItem("tl_spotify_refresh_token",token.refresh_token);
+      if(pendingPlaylist)await importSpotifyPlaylist(pendingPlaylist);
+    }
+
     async function checkCatalogs(){
       const button=$("checkCatalogs"),status=$("catalogHealthStatus");
       button.disabled=true;button.textContent="Test en cours…";
@@ -567,6 +777,25 @@
         button.disabled=false;button.textContent="Tester les catalogues";
       }
     }
+    try{
+      $("spotifyClientId").value=localStorage.getItem("tl_spotify_client_id")||"";
+      $("spotifyConfigStatus").textContent=$("spotifyClientId").value?"Client ID enregistré dans ce navigateur.":"Non configuré.";
+    }catch{}
+    if(typeof window!=="undefined"){
+      $("spotifyRedirectText").textContent=spotifyRedirectUri();
+      if(typeof sessionStorage!=="undefined")finishSpotifyAuthorization().catch(error=>showError(error.message||"Erreur de connexion Spotify."));
+    }
+    $("saveSpotifyConfig").addEventListener("click",()=>{
+      const clientId=String($("spotifyClientId").value||"").trim();
+      if(!/^[A-Za-z0-9]{20,80}$/.test(clientId)){
+        $("spotifyConfigStatus").textContent="Client ID invalide : vérifie la valeur copiée depuis Spotify.";
+        return;
+      }
+      localStorage.setItem("tl_spotify_client_id",clientId);
+      $("spotifyConfigStatus").textContent="Client ID enregistré dans ce navigateur.";
+    });
+    $("importSpotify").addEventListener("click",()=>importSpotifyPlaylist($("spotifyUrl").value));
+    $("spotifyUrl").addEventListener("keydown",event=>{if(event.key==="Enter")importSpotifyPlaylist($("spotifyUrl").value)});
     $("checkCatalogs").addEventListener("click",checkCatalogs);
     $("parsePasted").addEventListener("click",()=>{
       const pasted=parsePlaylistText($("trackPaste").value);
