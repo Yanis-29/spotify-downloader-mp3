@@ -9,12 +9,12 @@ const env = { ASSETS: { fetch: async () => new Response("asset") } };
 const call = (path, init) => worker.fetch(new Request("https://exemple.test" + path, init), env);
 const search = tracks => call("/.netlify/functions/audio-search", {
   method: "POST",
+  headers: { "content-type": "application/json" },
   body: JSON.stringify({ tracks })
 });
 const playlist = url => call("/.netlify/functions/spotify-playlist?url=" + encodeURIComponent(url));
 const track = { title: "Morceau Libre", artist: "Artiste" };
 
-// Remplace le réseau : aucune requête réelle n'est envoyée pendant les tests.
 function mockCatalogues({ ccmixter = [], docs = [], metadata } = {}) {
   globalThis.fetch = async input => {
     const url = new URL(input);
@@ -24,7 +24,8 @@ function mockCatalogues({ ccmixter = [], docs = [], metadata } = {}) {
     };
     if (url.hostname === "ccmixter.org") return reply(ccmixter);
     if (url.pathname === "/advancedsearch.php") return reply(docs instanceof Error ? docs : { response: { docs } });
-    return reply(metadata ?? { files: [] });
+    if (url.pathname.startsWith("/metadata/")) return reply(metadata ?? { files: [] });
+    throw new Error("Source non prévue : " + url.hostname + url.pathname);
   };
 }
 
@@ -32,6 +33,21 @@ async function firstResult() {
   const response = await search([track]);
   assert.equal(response.status, 200);
   return (await response.json()).results[0];
+}
+
+function ccMixterRow(licenseUrl = "https://creativecommons.org/licenses/by/4.0/") {
+  return {
+    license_url: licenseUrl,
+    upload_id: "123",
+    upload_name: track.title,
+    user_name: track.artist,
+    file_page_url: "https://ccmixter.org/files/artiste/123",
+    files: [{
+      download_url: "https://ccmixter.org/content/morceau.mp3",
+      file_format_info: { "default-ext": "mp3", mime_type: "audio/mpeg", "media-type": "audio" },
+      file_rawsize: "1024"
+    }]
+  };
 }
 
 test("les autres chemins sont servis par les fichiers statiques", async () => {
@@ -45,11 +61,71 @@ test("audio-search refuse les requêtes invalides", async () => {
   assert.equal((await search([{ artist: "sans titre" }])).status, 400);
 });
 
-test("catalogues en panne : indisponibles, pas « introuvable »", async () => {
+test("catalogues en panne : erreur explicite et état non confirmé", async () => {
   globalThis.fetch = async () => { throw new Error("réseau coupé"); };
   const result = await firstResult();
   assert.deepEqual(result.candidates, []);
   assert.deepEqual(result.providers, { ccmixter: "indisponible", internetArchive: "indisponible" });
+  assert.ok(result.providerErrors.ccmixter.length > 0);
+  assert.ok(result.providerErrors.internetArchive.length > 0);
+});
+
+test("ccMixter demande les métadonnées des fichiers MP3", async () => {
+  globalThis.fetch = async input => {
+    const url = new URL(input);
+    if (url.hostname === "ccmixter.org") {
+      assert.equal(url.searchParams.get("dataview"), "files");
+      assert.equal(url.searchParams.get("f"), "json");
+      assert.equal(url.searchParams.get("search_type"), "any");
+      return Response.json([ccMixterRow()]);
+    }
+    if (url.pathname === "/advancedsearch.php") return Response.json({ response: { docs: [] } });
+    throw new Error("URL inattendue");
+  };
+  const result = await firstResult();
+  assert.equal(result.providers.ccmixter, "ok");
+  assert.equal(result.candidates.length, 1);
+  assert.equal(result.candidates[0].provider, "ccMixter");
+  assert.equal(result.candidates[0].license, "by");
+});
+
+test("ccMixter accepte aussi la réponse JSON enveloppée avec items", async () => {
+  mockCatalogues({ ccmixter: { items: [ccMixterRow()] } });
+  const result = await firstResult();
+  assert.equal(result.candidates.length, 1);
+  assert.equal(result.candidates[0].title, track.title);
+});
+
+test("seuls les MP3 sous licence reconnue sont proposés depuis ccMixter", async () => {
+  const row = ccMixterRow("https://creativecommons.org/licenses/by/4.0/");
+  row.files.push({
+    download_url: "https://ccmixter.org/content/unauthorized.wav",
+    file_format_info: { "default-ext": "wav", mime_type: "audio/wav", "media-type": "audio" }
+  });
+  const restricted = ccMixterRow("https://example.test/all-rights-reserved");
+  mockCatalogues({ ccmixter: [row, restricted] });
+  const { candidates } = await firstResult();
+  assert.equal(candidates.length, 1);
+  assert.equal(candidates[0].license, "by");
+  assert.match(candidates[0].url, /morceau\.mp3$/);
+});
+
+test("Internet Archive cherche tous les items audio sous licence ouverte, sans limiter deux collections", async () => {
+  let capturedQuery = "";
+  globalThis.fetch = async input => {
+    const url = new URL(input);
+    if (url.hostname === "ccmixter.org") return Response.json([]);
+    if (url.pathname === "/advancedsearch.php") {
+      capturedQuery += " " + url.searchParams.get("q");
+      return Response.json({ response: { docs: [] } });
+    }
+    throw new Error("URL inattendue");
+  };
+  const result = await firstResult();
+  assert.match(capturedQuery, /mediatype:audio/);
+  assert.match(capturedQuery, /licenseurl:http\*/);
+  assert.doesNotMatch(capturedQuery, /collection:/);
+  assert.equal(result.providers.internetArchive, "ok");
 });
 
 test("métadonnées Internet Archive en échec : recherche incomplète", async () => {
@@ -60,6 +136,7 @@ test("métadonnées Internet Archive en échec : recherche incomplète", async (
   const result = await firstResult();
   assert.equal(result.providers.ccmixter, "ok");
   assert.equal(result.providers.internetArchive, "indisponible");
+  assert.ok(result.providerErrors.internetArchive.length > 0);
 });
 
 test("recherche complète sans résultat : les deux catalogues sont ok", async () => {
@@ -67,21 +144,24 @@ test("recherche complète sans résultat : les deux catalogues sont ok", async (
   assert.deepEqual((await firstResult()).providers, { ccmixter: "ok", internetArchive: "ok" });
 });
 
-test("seuls les MP3 sous licence autorisée sont proposés", async () => {
-  const row = license_url => ({
-    license_url,
-    upload_name: track.title,
-    user_name: track.artist,
-    file_page_url: "https://ccmixter.org/files/a/1",
-    files: [{
-      download_url: "https://ccmixter.org/content/" + encodeURIComponent(license_url) + ".mp3",
-      file_format_info: { "default-ext": "mp3", mime_type: "audio/mpeg", "media-type": "audio" }
-    }]
-  });
-  mockCatalogues({ ccmixter: [row("https://creativecommons.org/licenses/by/4.0/"), row("https://exemple.test/tous-droits")] });
-  const { candidates } = await firstResult();
-  assert.equal(candidates.length, 1);
-  assert.equal(candidates[0].license, "by");
+test("catalog-health indique l'état des trois APIs sans planter si elles répondent", async () => {
+  globalThis.fetch = async input => {
+    const url = new URL(input);
+    if (url.hostname === "api.openverse.org") return Response.json({ results: [] });
+    if (url.hostname === "ccmixter.org") return Response.json([]);
+    if (url.hostname === "archive.org") return Response.json({ response: { docs: [] } });
+    throw new Error("Hôte inconnu");
+  };
+  const response = await call("/.netlify/functions/catalog-health");
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.catalogs.openverse.status, "ok");
+  assert.equal(body.catalogs.ccmixter.status, "ok");
+  assert.equal(body.catalogs.internetArchive.status, "ok");
+});
+
+test("catalog-health refuse les autres méthodes", async () => {
+  assert.equal((await call("/.netlify/functions/catalog-health", { method: "POST" })).status, 405);
 });
 
 test("spotify-playlist refuse les autres adresses et méthodes", async () => {
@@ -98,7 +178,7 @@ test("spotify-playlist lit les titres de l'aperçu public", async () => {
     coverArt: { sources: [{ url: "https://exemple.test/a.jpg", width: 300 }] },
     trackList: [{ uri: "spotify:track:abc", title: "Un titre", subtitle: "Une artiste", isPlayable: false }]
   };
-  const data = JSON.stringify({ props: { pageProps: { state: { data: { entity } } } } });
+  const data = JSON.stringify({ props: { pageProps: { state: { data: { entity } } } });
   globalThis.fetch = async () => new Response(
     `<html><head></head><body><script id="__NEXT_DATA__" type="application/json">${data}</script></body></html>`
   );
