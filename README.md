@@ -1,92 +1,75 @@
-# TRACKLIST — Import de playlists
+# TRACKLIST
 
 [![CI](https://github.com/Yanis-29/spotify-downloader-mp3/actions/workflows/ci.yml/badge.svg)](https://github.com/Yanis-29/spotify-downloader-mp3/actions/workflows/ci.yml)
 
-Application web qui lit les **titres et artistes** d'une playlist Spotify publique, puis cherche des fichiers audio publiés sous **licences ouvertes** dans Openverse, Jamendo, ccMixter et Internet Archive.
+Tracklist lit une liste de morceaux fournie par l'utilisateur, recherche des fichiers MP3 proposés au téléchargement sous licences ouvertes, puis crée une archive ZIP avec les crédits.
 
-> TRACKLIST ne télécharge pas l'audio protégé de Spotify et ne contourne aucune protection. Projet indépendant, non affilié à Spotify.
+## Utilisation
 
-## Fonctionnalités
+1. Dans Spotify ou dans un autre lecteur, copie la liste de morceaux et colle-la dans Tracklist au format `Titre — Artiste`.
+2. Tu peux aussi importer un fichier CSV ou TXT. Les tableaux avec colonnes Titre/Artiste sont acceptés.
+3. Lance la recherche. Les correspondances, absences et erreurs de catalogue sont séparées.
+4. Télécharge les fichiers trouvés dans une archive ZIP. Un fichier `ATTRIBUTIONS.txt` est ajouté avec les informations de source et de licence.
 
-- Import d'une playlist Spotify publique, sans compte ni clé API (100 titres au maximum).
-- Saisie par copier-coller pour les playlists plus longues, sans doublons.
-- Recherche dans Openverse, Jamendo (si configuré), ccMixter et Internet Archive.
-- Filtrage des licences Creative Commons et du domaine public.
-- Résultats séparés : correspondances possibles, non téléchargeables et **non vérifiés**.
-- Archive ZIP avec les fichiers accessibles et un fichier `ATTRIBUTIONS.txt`.
-- Interface adaptée au téléphone.
+L'import automatique d'une playlist par URL Spotify est désactivé : Tracklist ne collecte pas les données Spotify par scraping. Le contenu de la liste est fourni manuellement par l'utilisateur.
 
-Un morceau n'est classé « Aucun MP3 trouvé » que si toutes les recherches ont abouti. Dès qu'un catalogue échoue, il reste « Non vérifié ».
+## Sources audio
+
+- Openverse : recherche de fichiers audio identifiés comme MP3 et associés à une licence ouverte.
+- ccMixter : métadonnées de piste, informations de licence et fichiers MP3.
+- Internet Archive : recherche d'éléments audio et vérification des fichiers MP3.
+- Jamendo : source facultative, activée uniquement avec le secret Worker `JAMENDO_CLIENT_ID`. Seuls les téléchargements explicitement autorisés par Jamendo et les licences Creative Commons reconnues sont retenus.
+
+Une correspondance de titre n'est pas une garantie qu'il s'agit du même enregistrement. Vérifie la page d'origine et les conditions de licence avant toute réutilisation. Les sources peuvent être indisponibles ou bloquer le téléchargement direct depuis le navigateur (CORS) ; dans ce cas, le fichier est indiqué comme non téléchargeable.
 
 ## Architecture
 
 ```
-index.html                interface (HTML, CSS, JavaScript)
-netlify/functions/        fonctions serveur, partagées par les deux hébergeurs
-  spotify-playlist.mjs    GET  /.netlify/functions/spotify-playlist?url=…
-  audio-search.mjs        POST /.netlify/functions/audio-search
-src/worker.mjs            point d'entrée Cloudflare Workers
-scripts/build.mjs         copie le site dans dist/
-tests/                    tests des routes et des erreurs (sans réseau)
-wrangler.jsonc            configuration Cloudflare
-netlify.toml              configuration Netlify (solution de secours)
+index.html                         interface HTML/CSS/JavaScript
+netlify/functions/audio-search.mjs recherche ccMixter, Internet Archive, Jamendo
+netlify/functions/catalog-health.mjs diagnostic des sources
+netlify/functions/spotify-playlist.mjs endpoint historique désactivé (HTTP 410)
+src/worker.mjs                     routes Cloudflare Worker
+scripts/build.mjs                  copie le site dans dist/
+tests/                              tests Worker et interface
+wrangler.jsonc                     configuration Cloudflare Workers
+netlify.toml                       configuration de secours Netlify
 ```
 
-Les chemins `/.netlify/functions/…` sont conservés sur Cloudflare pour que l'interface reste identique.
+## Développement
 
-## Installation
-
-Node.js 22.19 ou plus récent est nécessaire.
+Node.js 22.19 ou plus récent.
 
 ```bash
 git clone https://github.com/Yanis-29/spotify-downloader-mp3
 cd spotify-downloader-mp3
 npm ci
-npm run dev      # http://localhost:8787
+npm test
+npm run check
+npm run dev
 ```
 
-## Configuration
+## Configuration facultative
 
-Jamendo est une source optionnelle qui nécessite un `client_id` développeur (API de lecture). Les autres catalogues fonctionnent sans cette configuration. Pour activer Jamendo sur Cloudflare, crée une application en lecture seule sur le portail développeur Jamendo, récupère son `client_id`, puis exécute `npx wrangler secret put JAMENDO_CLIENT_ID` depuis le dépôt. Le `client_id` est un identifiant d’application, pas un mot de passe ; ne publie pas de secret de compte. Sans cet identifiant, le diagnostic affiche « non configuré » et la recherche continue avec les autres catalogues.
+Pour activer Jamendo, crée une application API en lecture seule sur le portail développeur Jamendo, puis configure le secret du Worker :
+
+```bash
+npx wrangler secret put JAMENDO_CLIENT_ID
+```
+
+Sans ce secret, Tracklist continue avec les autres catalogues.
+
+## Limites techniques
+
+- Jusqu'à 150 titres recherchés par session.
+- L'API secondaire accepte 3 titres par requête.
+- Openverse est interrogé progressivement pour respecter ses limites publiques.
+- Chaque fichier MP3 est limité à 35 Mo et l'archive à 150 Mo.
+- Le navigateur doit pouvoir accéder aux fichiers sources en CORS pour les placer dans le ZIP.
+- Les données affichées viennent des métadonnées des catalogues et peuvent être incomplètes ou erronées.
+
+Tracklist est un projet indépendant et n'est pas affilié à Spotify. Il ne télécharge pas l'audio protégé de Spotify et ne convertit pas les flux YouTube.
 
 ## Tests
 
-```bash
-npm test         # routes, licences et gestion des pannes
-npm run check    # compile le Worker sans le publier
-```
-
-GitHub Actions lance ces deux commandes sur chaque pull request et sur `main`.
-
-## Déploiement
-
-### Cloudflare Workers (principal)
-
-Le site utilise [Workers avec Static Assets](https://developers.cloudflare.com/workers/static-assets/).
-
-1. Dans le tableau de bord Cloudflare : **Workers & Pages → Create application → GitHub**.
-2. Choisir ce dépôt. Le nom du Worker doit être `spotify-downloader-mp3`, comme dans `wrangler.jsonc`.
-3. Garder la commande de déploiement `npx wrangler deploy`, puis **Save and Deploy**.
-
-Ensuite, [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) redéploie à chaque push sur `main`.
-
-### Netlify (secours)
-
-`netlify.toml` reste en place. Sur l'offre gratuite, chaque déploiement de production consomme des crédits. Ajouter `[skip netlify]` au message d'un commit évite de reconstruire le site Netlify.
-
-## Limites
-
-- 35 Mo par fichier, 150 Mo par archive, 150 recherches par session.
-- Openverse : un appel toutes les 3,2 s environ, 180 par jour et par navigateur. Jamendo : API officielle avec `client_id`, et seuls les titres dont `audiodownload_allowed` est vrai et dont la licence Creative Commons est reconnue sont retenus.
-- Offre gratuite Cloudflare : 100 000 appels de Worker par jour, 10 ms de CPU et 50 sous-requêtes par appel ([limites](https://developers.cloudflare.com/workers/platform/limits/)). Les fichiers statiques sont gratuits et illimités.
-- L'import Spotify dépend du format de l'aperçu public : Spotify peut le modifier ou le bloquer.
-- Une correspondance de titre ne garantit pas qu'il s'agit du même enregistrement. Vérifier la licence sur la page d'origine avant toute réutilisation.
-- Certains hébergeurs bloquent le téléchargement depuis le navigateur (CORS).
-
-## Crédits
-
-[spotify-url-info](https://github.com/microlinkhq/spotify-url-info) lit les métadonnées publiques. [playlist-exporter](https://github.com/ARGRA-cpu/playlist-exporter) a servi d'exemple pour l'import par copier-coller.
-
-## Licence
-
-Code sous licence MIT (voir [LICENSE](LICENSE)). Les fichiers audio tiers gardent leurs propres licences.
+`npm test` exécute les tests des routes, des licences, des réponses catalogue et du parseur de listes. `npm run check` vérifie la compilation du Worker sans le publier.

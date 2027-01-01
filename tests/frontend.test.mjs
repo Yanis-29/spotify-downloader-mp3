@@ -102,3 +102,61 @@ test("la recherche gère un catalogue en erreur sans ReferenceError alternate", 
     /ccmixter : HTTP 503/
   );
 });
+
+
+function parserContext() {
+  const elements = new Map();
+  const element = () => ({
+    style: {}, dataset: {},
+    classList: { add() {}, remove() {}, toggle() {} },
+    addEventListener() {}, setAttribute() {}, scrollIntoView() {},
+    appendChild() {}, remove() {}, click() {},
+    value: "", textContent: "", innerHTML: "", disabled: false
+  });
+  const document = {
+    getElementById(id) {
+      if (!elements.has(id)) elements.set(id, element());
+      return elements.get(id);
+    },
+    createElement: element,
+    body: { appendChild() {} }
+  };
+  return vm.createContext({ document, URL, URLSearchParams, console });
+}
+
+test("le parseur accepte une liste en colonnes et élimine les doublons", () => {
+  const context = parserContext();
+  vm.runInContext(script, context, { timeout: 1000 });
+  const parsed = JSON.parse(vm.runInContext(
+    'JSON.stringify(parsePlaylistText("Titre\\tArtiste\\nOne More Time\\tDaft Punk\\nOne More Time\\tDaft Punk"))',
+    context, { timeout: 1000 }
+  ));
+  assert.deepEqual(parsed, [{ title: "One More Time", artist: "Daft Punk" }]);
+});
+
+test("le parseur accepte un CSV avec des virgules entre guillemets", () => {
+  const context = parserContext();
+  vm.runInContext(script, context, { timeout: 1000 });
+  const parsed = JSON.parse(vm.runInContext(
+    'JSON.stringify(parsePlaylistText(\'Track Name,Artists,Album Name\\n"One, Two","Daft Punk","Discovery"\'))',
+    context, { timeout: 1000 }
+  ));
+  assert.deepEqual(parsed, [{ title: "One, Two", artist: "Daft Punk" }]);
+});
+
+test("une URL Spotify seule n'est pas prise pour un titre", () => {
+  const context = parserContext();
+  vm.runInContext(script, context, { timeout: 1000 });
+  const parsed = JSON.parse(vm.runInContext(
+    'JSON.stringify(parsePlaylistText("https://open.spotify.com/playlist/3ASlRgfnLFMi0VWvlDqpxg"))',
+    context, { timeout: 1000 }
+  ));
+  assert.deepEqual(parsed, []);
+});
+
+test("la vérification MP3 refuse un fichier WAV ou une réponse sans signature MP3", () => {
+  const context = parserContext();
+  vm.runInContext(script, context, { timeout: 1000 });
+  assert.equal(vm.runInContext('mp3LooksValid(new Uint8Array([0x49,0x44,0x33,0]), "application/octet-stream")', context), true);
+  assert.equal(vm.runInContext('mp3LooksValid(new Uint8Array([0,1,2,3]), "audio/wav")', context), false);
+});
