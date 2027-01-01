@@ -4,7 +4,7 @@ import vm from "node:vm";
 import { test } from "node:test";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-const script = html.match(/<script>\\s*([\\s\\S]*?)\\s*<\\/script>/)?.[1];
+const script = html.match(/<script>\s*([\s\S]*?)\s*<\/script>/)?.[1];
 
 function element() {
   return {
