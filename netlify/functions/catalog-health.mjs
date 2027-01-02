@@ -22,7 +22,14 @@ async function probe(url, validate) {
     if (!response.ok) {
       return { status: "indisponible", httpStatus: response.status, elapsedMs: Date.now() - started };
     }
-    const data = await response.json();
+    const declaredSize = Number(response.headers.get("content-length") || 0);
+    if (declaredSize > 256 * 1024) throw new Error("Réponse catalogue trop volumineuse");
+    const text = await response.text();
+    if (new TextEncoder().encode(text).byteLength > 256 * 1024) {
+      throw new Error("Réponse catalogue trop volumineuse");
+    }
+    let data;
+    try { data = JSON.parse(text); } catch { throw new Error("Réponse JSON invalide"); }
     if (!validate(data)) {
       return { status: "réponse_invalide", elapsedMs: Date.now() - started };
     }
@@ -37,7 +44,15 @@ async function probe(url, validate) {
 }
 
 export default async function handler(request, env = {}) {
-  if (request.method !== "GET") return json({ error: "Méthode non autorisée." }, 405);
+  if (request.method !== "GET") {
+    return new Response(JSON.stringify({ error: "Méthode non autorisée." }), {
+      status: 405,
+      headers: { "content-type": "application/json; charset=utf-8", "allow": "GET" }
+    });
+  }
+  if (request.headers.get("sec-fetch-site") === "cross-site") {
+    return json({ error: "Origine de requête refusée." }, 403);
+  }
 
   const jamendoClientId = String(env?.JAMENDO_CLIENT_ID || "").trim();
   const jamendoUrl = new URL("https://api.jamendo.com/v3.0/tracks/");
