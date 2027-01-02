@@ -75,9 +75,28 @@ test("les autres chemins sont servis par les fichiers statiques", async () => {
   assert.equal(await (await call("/inconnu")).text(), "asset");
 });
 
-test("audio-search refuse les requêtes invalides", async () => {
+test("audio-search refuse les requêtes invalides et les origines intersites", async () => {
   assert.equal((await call("/.netlify/functions/audio-search")).status, 405);
-  assert.equal((await call("/.netlify/functions/audio-search", { method: "POST", body: "{" })).status, 400);
+  assert.equal((await call("/.netlify/functions/audio-search", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{"
+  })).status, 400);
+  assert.equal((await call("/.netlify/functions/audio-search", {
+    method: "POST",
+    headers: { "content-type": "text/plain" },
+    body: "{}"
+  })).status, 415);
+  assert.equal((await call("/.netlify/functions/audio-search", {
+    method: "POST",
+    headers: { "content-type": "application/json", "sec-fetch-site": "cross-site" },
+    body: JSON.stringify({ tracks: [track] })
+  })).status, 403);
+  assert.equal((await call("/.netlify/functions/audio-search", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: " ".repeat(16 * 1024 + 1)
+  })).status, 413);
   assert.equal((await search([])).status, 400);
   assert.equal((await search([{ artist: "sans titre" }])).status, 400);
 });
