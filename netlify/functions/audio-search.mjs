@@ -92,7 +92,17 @@ async function fetchJson(url, timeoutMs = FETCH_TIMEOUT_MS) {
   if (type && !type.includes("json") && !type.includes("javascript")) {
     throw new Error("Réponse non JSON (content-type " + type.split(";")[0] + ")");
   }
-  return response.json();
+  const declaredSize = Number(response.headers.get("content-length") || 0);
+  if (declaredSize > 2 * 1024 * 1024) throw new Error("Réponse catalogue trop volumineuse");
+  const text = await response.text();
+  if (new TextEncoder().encode(text).byteLength > 2 * 1024 * 1024) {
+    throw new Error("Réponse catalogue trop volumineuse");
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error("Réponse JSON invalide");
+  }
 }
 
 function extractCcmixterRows(payload) {
@@ -428,16 +438,41 @@ async function searchJamendo(track, clientId) {
 }
 
 export default async function handler(request, env = {}) {
-  if (request.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
+  if (request.method !== "POST") {
+    return new Response(JSON.stringify({ error: "Méthode non autorisée." }), {
+      status: 405,
+      headers: { "content-type": "application/json; charset=utf-8", "allow": "POST" }
+    });
+  }
+
+  const contentType = String(request.headers.get("content-type") || "").toLowerCase();
+  if (!contentType.includes("application/json")) return json({ error: "Cette API attend du JSON." }, 415);
+  if (request.headers.get("sec-fetch-site") === "cross-site") {
+    return json({ error: "Origine de requête refusée." }, 403);
+  }
+
+  const declaredSize = Number(request.headers.get("content-length") || 0);
+  if (declaredSize > 16 * 1024) return json({ error: "Requête trop volumineuse." }, 413);
 
   let body;
   try {
-    body = await request.json();
+    const raw = await request.text();
+    if (new TextEncoder().encode(raw).byteLength > 16 * 1024) {
+      return json({ error: "Requête trop volumineuse." }, 413);
+    }
+    body = JSON.parse(raw);
   } catch {
     return json({ error: "Corps JSON invalide." }, 400);
   }
 
-  const tracks = Array.isArray(body.tracks) ? body.tracks.slice(0, MAX_TRACKS_PER_REQUEST) : [];
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return json({ error: "Corps JSON invalide." }, 400);
+  }
+  if (!Array.isArray(body.tracks) || body.tracks.length > MAX_TRACKS_PER_REQUEST) {
+    return json({ error: "La requête doit contenir de 1 à 3 morceaux." }, 400);
+  }
+
+  const tracks = body.tracks;
   if (!tracks.length) return json({ error: "Aucun morceau fourni." }, 400);
 
   const cleanTracks = tracks.map(track => ({
